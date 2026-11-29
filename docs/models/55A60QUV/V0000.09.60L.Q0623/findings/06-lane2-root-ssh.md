@@ -19,6 +19,23 @@ The daemon has no boot hook: root SSH is available for the current boot only.
 The private client key remains on the notebook at
 `server/keys/tv_root_ed25519`; the package contains its matching public key.
 
+## Follow-up SSH connection
+
+On 2026-11-29, the owner connected directly from the notebook to TV
+`192.168.15.30:2222` using `server/keys/tv_root_ed25519`. SSH presented host
+key fingerprint `SHA256:M5LWKzonhU4FTb7JYA1xmtZvirXEsQ0cKuE7oOte66w`; after
+the stale `known_hosts` entry was removed, the owner accepted the new key and
+reached the root shell. The shell banner reported
+`t-apollo-dev-2102-linux-83-001-243-001-309-U96-IR-mtk16587-12`. The owner
+confirmed the system information screen still reports
+`V0000.09.60L.Q0623` (see [firmware fingerprint](./01-firmware-fingerprint.md)).
+
+`id` is not installed in that shell (`-sh: id: command not found`), but
+`cat /proc/self/status` showed `Uid: 0 0 0 0` and `Gid: 0 0 0 0`. A connection
+attempt to notebook IP `192.168.15.99:2222` was refused, as expected: `.99` is
+the permitted client address, while `.30` is the TV host. The host-key change
+was accepted by the owner; its cause was not independently established.
+
 ## Evidence and failure analysis
 
 - `/var/local` is mounted `rw,nosuid,nodev,noexec`; `chmod +x` cannot make the
