@@ -49,7 +49,7 @@ builds.
 | 65E86GEVS (serial type 65E8GE) | EM_B | MTK9618 (mt5879; aarch64 kernel, armhf userland) | U09.09 | V0000.09.09O.P0930 | ? | Chromium 111 "odin" (api 3.0.1) | untested | achieved | [@noctonca](https://github.com/noctonca) |
 | 65A70LAVT (serial type 65A7NA) | AU (EM_C, countryID AUS) | MTK9603 (MT5896) | U09.60 | V0000.09.60A.Q0707 (65A70LAVT) | ? | Chromium 111.5563.5.1 "Odin" (armv7l) | untested | achieved | [u/sl3yr84](https://reddit.com/user/sl3yr84) |
 | 55U65QEVS (retail 55U7QTUK; serial type 55U6QE) | EU_A (Great Britain) | MTK9618 (aarch64 kernel 5.4.302, 32-bit ARM userland; mt5879) | U09.60 | V0000.09.60A.Q0602 (55U65QEVS) | untested (SSDP silent in recon; 36669/7000 answer) | Chromium 111 "odin" (WebExplorer/5.2.1) | working | achieved | [@gwerneckp](https://github.com/gwerneckp) |
-| 55A6NV (platform model 55A60QUV) | BRA (Hisense_GetRegion AM; SSDP region ?) | MTK9603 | U09.60 | V0000.09.60L.Q0623 | ? | Chromium 111.5563.5.1 "Odin" (armv7l) | working | untested | [@TioLen](https://github.com/TioLen) |
+| 55A6NV (platform model 55A60QUV) | BRA (Hisense_GetRegion AM; SSDP region 13) | MTK9603 | U09.60 | V0000.09.60L.Q0623 | 3290 | Chromium 111.5563.5.1 "Odin" (armv7l) | working | untested | [@TioLen](https://github.com/TioLen) |
 <!-- INVENTORY:END -->
 
 ## What each token means on each unit
@@ -194,8 +194,9 @@ never hand-edit between the markers.
 - `root` **achieved** — Node TCP shell on :8008 as uid 0 (no dropbear/sshd/nc on this build; all persistent fs nosuid). Re-armed by the BaseService autostart ~19 s after each boot.
 
 **55A6NV (platform model 55A60QUV) — V0000.09.60L.Q0623**
-- `pairing` **working** — RemoteNow pairing and control for the external Python server are owner-confirmed on this TV; see the project progress note.
-- `launcher` **working** — External-server Home, WebSocket connection, and return via the Home watcher are owner-confirmed; native Home is not verified.
+- `pairing` **working** — RemoteNow pairing with modern profile + colon-formatted MAC completed; tokens.json generated. Factory reset required re-pairing.
+- `launcher` **working** — External-server Home lane (Lane 1) verified end-to-end: Alvidaa Home page loads, WebSocket connects, the 'Home' tile enters the MQTT applist after a full power cycle, and the Home-button watcher logs launched: 'Home' with the server URL. The web-app registry /APPS/websdk/Appinfo.json is written through the FaaS fetchFile lane as uid 314; the installer now creates it when missing (factory state) and treats a missing file as alreadyRemoved on teardown. Registry and its .alvidaa-home.bak backup survived a cold power cycle. A second cold boot (2026-11-29) kept the tile in the applist, and the Home button bounced on the first press, before any manual app launch; the server's MQTT reconnect window is pinned to 1-5 s so the watcher is live by the time the UI is up.
+- `identity_gate` **gated** — fileWrite returns 503 'client request permission check error, please check appconfig'; the browser 'INSTALL AS APP' path fails with the same permission check. The FaaS fetchFile lane is unaffected and is the working write primitive. Root lane untested.
 <!-- INVENTORY_DETAIL:END -->
 
 ## Community reports awaiting details

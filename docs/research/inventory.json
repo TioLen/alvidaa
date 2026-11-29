@@ -880,10 +880,10 @@
     {
       "id": "V0000.09.60L.Q0623",
       "model": "55A6NV (platform model 55A60QUV)",
-      "region": "BRA (Hisense_GetRegion AM; SSDP region ?)",
+      "region": "BRA (Hisense_GetRegion AM; SSDP region 13)",
       "soc": "MTK9603",
       "vidaa_os": "U09.60",
-      "transport_protocol": "?",
+      "transport_protocol": "3290",
       "browser": "Chromium 111.5563.5.1 \"Odin\" (armv7l)",
       "build_date": "?",
       "tested_by": [
@@ -895,15 +895,16 @@
         "native_home": "untested",
         "file_bridge_traversal": "untested",
         "file_bridge_write": "untested",
-        "identity_gate": "untested",
+        "identity_gate": "gated",
         "euladpp_untar": "untested",
         "devtools_forge": "untested",
         "root": "untested",
-        "notes": "Owner-reported label: 55A6NV. Read-only browser calls returned Hisense_GetModelName=55A60QUV, Hisense_GetFirmWareVersion=V0000.09.60L.Q0623, Hisense_GetChipSetName=MTK9603, Hisense_GetOSVersion=U09.60, Hisense_GetCountryCode=BRA, and Hisense_GetRegion=AM; see docs/models/55A60QUV/V0000.09.60L.Q0623/findings/01-firmware-fingerprint.md. TV About software field reported V0000.09.60L.10623; the API result agrees with the UA and minor version."
+        "notes": "Owner-reported label: 55A6NV. Read-only browser calls returned Hisense_GetModelName=55A60QUV, Hisense_GetFirmWareVersion=V0000.09.60L.Q0623, Hisense_GetChipSetName=MTK9603, Hisense_GetOSVersion=U09.60, Hisense_GetCountryCode=BRA, and Hisense_GetRegion=AM; see docs/models/55A60QUV/V0000.09.60L.Q0623/findings/01-firmware-fingerprint.md. TV About software field reported V0000.09.60L.10623; the API result agrees with the UA and minor version. SSDP answers: transport_protocol=3290, region=13, brand=his, platform=1. Launcher lane verified end-to-end (2026-11-26): registry written through the FaaS fetchFile lane (uid 314), tile 'Home' ingested into the boot-time applist after a real power cycle (45 -> 46 apps), Home watcher bounces to the server URL. A second mains cycle (2026-11-29) reproduced the chain with the Home press made first, before opening Alvidaa: tile visible, launched: 'Home'. The earlier 'nothing happens until Alvidaa is opened once' symptom was paho's default reconnect backoff (up to 120 s) keeping the watcher silent after boot; reconnect_delay_set(1, 5) fixes it, and one log line per statetype transition exposes the watcher input. Direct page fileWrite / 'INSTALL AS APP' still returns 503; the FaaS lane is the working write primitive. Doom web tile runs; native framebuffer path blocked."
       },
       "capability_detail": {
-        "pairing": "RemoteNow pairing and control for the external Python server are owner-confirmed on this TV; see the project progress note.",
-        "launcher": "External-server Home, WebSocket connection, and return via the Home watcher are owner-confirmed; native Home is not verified."
+        "pairing": "RemoteNow pairing with modern profile + colon-formatted MAC completed; tokens.json generated. Factory reset required re-pairing.",
+        "launcher": "External-server Home lane (Lane 1) verified end-to-end: Alvidaa Home page loads, WebSocket connects, the 'Home' tile enters the MQTT applist after a full power cycle, and the Home-button watcher logs launched: 'Home' with the server URL. The web-app registry /APPS/websdk/Appinfo.json is written through the FaaS fetchFile lane as uid 314; the installer now creates it when missing (factory state) and treats a missing file as alreadyRemoved on teardown. Registry and its .alvidaa-home.bak backup survived a cold power cycle. A second cold boot (2026-11-29) kept the tile in the applist, and the Home button bounced on the first press, before any manual app launch; the server's MQTT reconnect window is pinned to 1-5 s so the watcher is live by the time the UI is up.",
+        "identity_gate": "fileWrite returns 503 'client request permission check error, please check appconfig'; the browser 'INSTALL AS APP' path fails with the same permission check. The FaaS fetchFile lane is unaffected and is the working write primitive. Root lane untested."
       }
     }
   ]
