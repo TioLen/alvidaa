@@ -39,7 +39,7 @@ builds.
 | 32A35HUV | CAN | MTK9602 | U09.01 | V0000.09.01O.P0814 | 3290 | Chromium 111 | working | achieved | [@EmoFa](https://github.com/EmoFa) |
 | 50A7HAU (internal 50A6GA) | AU (Australia) | MTK9602 | U06.12 | V0000.06.12X.N1212 | 3290 | Chromium 88.0.4324.182 (armv7l) | untested | untested | [@gonzule](https://github.com/gonzule) |
 | 55E75LEVS | EU_A (BIH) | MTK9618 (mt5879; aarch64 kernel, armhf userland) | U09.61 | V0000.09.61B.Q0704 | 3290 | Chromium 111 "odin" (ViewPort/5.2.20, aarch64 UA) | working | achieved | [@mustafaGlobal](https://github.com/mustafaGlobal) |
-| 55U61KEVS | EU_A (DEU) | MTK9618 (aarch64 kernel, armhf userland) | U09.62 | V0000.09.62C.Q0924 | ? | Chromium 111 "odin" (aarch64 UA) | working | achieved | [@miramaki](https://github.com/miramaki) |
+| 55U61KEVS; 75E86GAVS (retail 75U8KQTUK) | EU_A (DEU); EU_A (HUN) | MTK9618 (aarch64 kernel, armhf userland) | U09.62 | V0000.09.62C.Q0924 | 3290 | Chromium 111 "odin" (aarch64 UA) | working | achieved | [@miramaki](https://github.com/miramaki), [@jaypaulb](https://github.com/jaypaulb) |
 | 43A6K (internal 43A53FEVS_0011) | EU_A (SSDP region 0) | MTK9602 (DevKit platform MTK9602_EU_A; armv7l) | U09.09 | V0000.09.09C.P0930 | 3290 | Chromium 111.0.0.0 UA / odin (armv7l; exact patch unconfirmed) | working | achieved | [@Hlushok](https://github.com/Hlushok) |
 | 65C350LE (Toshiba-branded) | ? | ? | U09.09 | V0000.09.09H.P0930 | not-exposed-over-SSDP (dd.xml stub on :3366 carrying only friendlyName/manufacturer/modelName; pairing handled by Sidee, profile 'modern', brand 'tos') | ? | untested | untested | [@VaheSaroyan](https://github.com/VaheSaroyan) |
 | 50U7DSE (internal 50U73SEVS_01, serial type 50U7SE) | EU_A (DEU) | MTK9618 (mt16587/mt5879; aarch64 kernel, armhf userland) | U09.62 | V0000.09.62N.Q0923 | 3290 | Chromium 111 "odin" (multi-shell UA: Weblayer/1.2.1, WebNavigator/6.1.10; aarch64) | working | achieved | [@roelven](https://github.com/roelven) |
@@ -48,6 +48,7 @@ builds.
 | 55U67LEVS (55U6LE series) | EU_A | MTK9603 | U09.60 | V0000.09.60A.Q0707 (55U67LEVS) | ? | Chromium 111.5563.5.1 "Odin" (armv7l) | untested | achieved | [unit owner](https://github.com/carteakey/alvidaa) |
 | 65E86GEVS (serial type 65E8GE) | EM_B | MTK9618 (mt5879; aarch64 kernel, armhf userland) | U09.09 | V0000.09.09O.P0930 | ? | Chromium 111 "odin" (api 3.0.1) | untested | achieved | [@noctonca](https://github.com/noctonca) |
 | 65A70LAVT (serial type 65A7NA) | AU (EM_C, countryID AUS) | MTK9603 (MT5896) | U09.60 | V0000.09.60A.Q0707 (65A70LAVT) | ? | Chromium 111.5563.5.1 "Odin" (armv7l) | untested | achieved | [u/sl3yr84](https://reddit.com/user/sl3yr84) |
+| 55U65QEVS (retail 55U7QTUK; serial type 55U6QE) | EU_A (Great Britain) | MTK9618 (aarch64 kernel 5.4.302, 32-bit ARM userland; mt5879) | U09.60 | V0000.09.60A.Q0602 (55U65QEVS) | untested (SSDP silent in recon; 36669/7000 answer) | Chromium 111 "odin" (WebExplorer/5.2.1) | working | achieved | [@gwerneckp](https://github.com/gwerneckp) |
 | 55A6NV (platform model 55A60QUV) | BRA (Hisense_GetRegion AM; SSDP region ?) | MTK9603 | U09.60 | V0000.09.60L.Q0623 | ? | Chromium 111.5563.5.1 "Odin" (armv7l) | working | untested | [@TioLen](https://github.com/TioLen) |
 <!-- INVENTORY:END -->
 
@@ -126,11 +127,11 @@ never hand-edit between the markers.
 - `devtools_forge` **untested** — not needed for this chain; the superwatch/IPK path was used instead.
 - `root` **achieved** — fetcher.fetchFile → superwatch 83/82 → vendor opkg postinst as uid 0 (CapEff 0000003fffffffff); patched static ARM32 Dropbear with key + owner password on :22; boot-persistent via the re_sshd serviceList autostart (ARMED ~30 s after each of four cold boots).
 
-**55U61KEVS — V0000.09.62C.Q0924**
+**55U61KEVS; 75E86GAVS (retail 75U8KQTUK) — V0000.09.62C.Q0924**
 - `launcher` **working** — Native lane 3: Free My TV component swap in the writable operation-ui app.js (route[0].component for /Launcher only). The tested SDK interfaces match those of 75U8QTUK (app-service/getAppList, all-inputs/changeSourceTo, setting.open, apc/CMDMETHOD), so the free-my-tv-75u8qtuk adapter was reused unchanged. Home, Input, HDMI switching, TV Settings, and AirPlay verified; survived a cold boot byte-identically. A follow-on 'Arc Home' variant adds MENU->settings (key 409 MENU_SRC), a UTC-safe clock via _V_SDK_.biz.date.getLocalDate, and Recent via _V_SDK_.biz.source.getCurrentAppSource().
 - `file_bridge_traversal` **open** — hiutils.fileRead traverses with a one-element array path (../proc/uptime read); bare-string paths are rejected 'invalid path:../proc/uptime'.
 - `file_bridge_write` **open** — The write primitive is the FaaS fetcher: basic/fetcher fetchFile returns ret:true 'download finished', writing as uid 314 to /APPS and /APPS/pkgs/tv.vidaa.jsservice.basic/CHA/ (markers + installer.ipk). WebSDK_createFileRequest is not exposed.
-- `root` **achieved** — fetcher.fetchFile -> superwatch 83 (uninstall) / 82 (install) -> vendor opkg postinst as uid 0 (CapEff 0000003fffffffff); patched static ARMv7 (EABI5) Dropbear, key-only on :8008; boot-persistent via the re_sshd serviceList autostart (re-arms ~30s after a cold boot).
+- `root` **achieved** — fetcher.fetchFile -> superwatch 83 (uninstall) / 82 (install) -> vendor opkg postinst as uid 0 (CapEff 0000003fffffffff); patched static ARMv7 (EABI5) Dropbear, key-only on :8008; boot-persistent via the re_sshd serviceList autostart (re-arms ~30s after a cold boot). 75E86GAVS notes: same chain; the minimal IPK needs `mv` of every bundled file out of the opkg extract root (/APPS/pkgs/APPS/.re_sshd) before use, and the postinst environment lacks id/rmdir/setsid — read /proc/self/status instead of id, use dropbear's own daemonizing (no setsid).
 
 **43A6K (internal 43A53FEVS_0011) — V0000.09.09C.P0930**
 - `pairing` **working** — RemoteNow PIN pairing and subsequent control worked; SSDP transport_protocol 3290 was independently read again on 2026-11-12.
@@ -185,6 +186,12 @@ never hand-edit between the markers.
 - `file_bridge_traversal` **open** — bridge ../ escape verified with readable output (mode 0 -> /tmp, mode 4 -> /data).
 - `identity_gate` **working** — fileWrite -> 503 'client request permission check error, please check appconfig'; same gate as 43A5LE/55U67LEVS. Cross-confirmed on a second unit (85U8Q, V0000.09.60F.Q0528).
 - `root` **achieved** — uid 0 via the rc.local otaTest.sh hook; boot-persistent. Dropbear 2024.86 on :8008, key-only.
+
+**55U65QEVS (retail 55U7QTUK; serial type 55U6QE) — V0000.09.60A.Q0602 (55U65QEVS)**
+- `pairing` **working** — Sidee, modern profile; used only as an out-of-band way to open the browser during development.
+- `launcher` **working** — Lane 3 component swap on CHB; install/rollback identical to 65a85qevs (pinned md5 match).
+- `identity_gate` **gated** — Hisense_SupportAppConfig() = true; editing websdk/Appinfo.json byte-identically still returns the 503.
+- `root` **achieved** — Node TCP shell on :8008 as uid 0 (no dropbear/sshd/nc on this build; all persistent fs nosuid). Re-armed by the BaseService autostart ~19 s after each boot.
 
 **55A6NV (platform model 55A60QUV) — V0000.09.60L.Q0623**
 - `pairing` **working** — RemoteNow pairing and control for the external Python server are owner-confirmed on this TV; see the project progress note.

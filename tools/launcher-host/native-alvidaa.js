@@ -96,9 +96,18 @@
       }
       return "rgba(56,189,248," + a + ")";
     }
+    function signalFlag(value) {
+      return value === 1 || value === "1" || value === true || value === "true";
+    }
     function signalOf(input) {
-      var value = input.is_signal != null ? input.is_signal : input.has_signal;
-      return value === 1 || value === "1" || value === true;
+      if (!input || typeof input !== "object") return false;
+      // OR across JS SDK camelCase (hasSignal/isSignal) and MQTT snake_case
+      // (has_signal/is_signal) plus bridge `signal`. On VIDAA, `is_signal` is 0
+      // for non-active inputs while `has_signal`/`hasSignal` reflects presence
+      // (findings 01 + 13 section 10).
+      return signalFlag(input.hasSignal) || signalFlag(input.isSignal) ||
+        signalFlag(input.has_signal) || signalFlag(input.is_signal) ||
+        signalFlag(input.signal);
     }
     function text(value) { return typeof value === "string" ? value.trim() : ""; }
     // Some builds wrap the icon URL in a data:image trampoline.
@@ -169,6 +178,18 @@
       }
       return false;
     }
+    function inInputList(list, input) {
+      if (!Array.isArray(list) || !list.length || !input || input.sourceId == null) return false;
+      var id = String(input.sourceId).trim().toLowerCase();
+      var name = text(input.name).toLowerCase();
+      var rename = text(input.rename).toLowerCase();
+      for (var i = 0; i < list.length; i++) {
+        var item = String(list[i]).trim().toLowerCase();
+        if (!item) continue;
+        if (item === id || (name && item === name) || (rename && item === rename)) return true;
+      }
+      return false;
+    }
     // Per-app tint (issue #56): the build bakes a dominant colour per icon,
     // luminance-capped at extraction (app-colours.cjs). The clamp here runs
     // too, because a map can also be hand-made — a white icon must never wash
@@ -206,7 +227,8 @@
           artIncomingOpacity: 1,
           outgoingArtOpacity: 1,
           prefs: {
-            hiddenApps: [], onlyApps: [], customNames: {}, lastUsed: null,
+            hiddenApps: [], onlyApps: [], hiddenInputs: [], inputOrder: [],
+            customNames: {}, lastUsed: null,
             autoSwitch: false, recentOrder: true, recent: {}, favorites: [],
             idleMinutes: 0, clock12h: false, wallpaper: "fjord", groups: []
           }
@@ -239,6 +261,8 @@
           this.prefs = {
             hiddenApps: readPref("alvidaa_hidden_apps", []),
             onlyApps: readPref("alvidaa_only_apps", []),
+            hiddenInputs: readPref("alvidaa_hidden_inputs", []),
+            inputOrder: readPref("alvidaa_input_order", []),
             customNames: readPref("alvidaa_custom_names", {}),
             lastUsed: readPref("alvidaa_last_used", null),
             autoSwitch: isTruthy(readPref("alvidaa_auto_switch", false)),
@@ -253,8 +277,49 @@
           if (this._lastData && this._lastData.apps) {
             this.apps = this.sortRecent(this.filterApps(this._lastData.apps));
           }
+          if (this._lastData && this._lastData.sources &&
+              (!this._managedSources || this.sources === this._managedSources)) {
+            this.sources = this.sortInputs(this.filterInputs(this._lastData.sources));
+            this._managedSources = this.sources;
+          }
           this.clamp();
+          this.syncArt();
           this.syncTint();
+        },
+        filterInputs: function (sources) {
+          var vm = this;
+          return (sources || []).filter(function (input) {
+            if (!input || input.sourceId == null) return false;
+            return vm.inputVisible(input);
+          });
+        },
+        sortInputs: function (sources) {
+          var list = (sources || []).filter(function (input) {
+            return input && input.sourceId != null;
+          });
+          var order = this.prefs && this.prefs.inputOrder;
+          if (!Array.isArray(order) || !order.length) return list;
+          var pos = {};
+          for (var i = 0; i < order.length; i++) {
+            var key = String(order[i]).trim().toLowerCase();
+            if (key && pos[key] == null) pos[key] = i;
+          }
+          var ranked = [];
+          for (var j = 0; j < list.length; j++) {
+            var sid = String(list[j].sourceId).trim().toLowerCase();
+            ranked.push({
+              input: list[j],
+              rank: pos[sid] != null ? pos[sid] : order.length + j,
+              index: j
+            });
+          }
+          ranked.sort(function (a, b) {
+            if (a.rank !== b.rank) return a.rank - b.rank;
+            return a.index - b.index;
+          });
+          var out = [];
+          for (var k = 0; k < ranked.length; k++) out.push(ranked[k].input);
+          return out;
         },
         filterApps: function (apps) {
           var vm = this;
@@ -301,11 +366,13 @@
           this._platform = root.AlvidaaNativePlatform(sdk, function (data) {
             var firstPayload = !vm._payloadReceived;
             vm._payloadReceived = true;
+            // The native adapter can first emit an empty list while retrying.
+            // Keep saved favorite slots until apps load or retries finish.
+            vm._appsResolved = (Array.isArray(data.apps) && data.apps.length > 0) || !data.retrying;
             vm._lastData = data;
             vm.apps = vm.sortRecent(vm.filterApps(data.apps));
-            vm.sources = data.sources.filter(function (input) {
-              return input && input.sourceId != null;
-            });
+            vm.sources = vm.sortInputs(vm.filterInputs(data.sources));
+            vm._managedSources = vm.sources;
             var liveKey = vm.sources.filter(signalOf).map(function (input) {
               return String(input.sourceId);
             }).join(",");
@@ -371,6 +438,7 @@
         stop: function () {
           this._running = false;
           this._payloadReceived = false;
+          this._appsResolved = false;
           if (this._platform) this._platform.stop();
           clearInterval(this._clock);
           if (this._autoSwitchTimer) {
@@ -438,7 +506,9 @@
           if (custom && typeof custom === "object") {
             var sid = input.sourceId != null ? String(input.sourceId) : "";
             if (sid && text(custom[sid])) return text(custom[sid]);
-            var lookupKeys = [input.name, input.deviceName, input.displayname2, input.rename];
+            if (sid && text(custom[sid.toLowerCase()])) return text(custom[sid.toLowerCase()]);
+            var lookupKeys = [input.name, input.deviceName, input.displayname2,
+              input.displayname, input.displayName, input.rename];
             for (var k = 0; k < lookupKeys.length; k++) {
               var val = text(lookupKeys[k]);
               if (!val) continue;
@@ -446,8 +516,30 @@
               if (text(custom[val])) return text(custom[val]);
             }
           }
-          var resolved = text(input.deviceName) || text(input.displayname2) ||
-            text(input.rename) || text(input.name) || String(input.sourceId);
+          function normPort(s) { return String(s || "").toLowerCase().replace(/[\s_-]+/g, ""); }
+          var portNameNorm = normPort(input.name);
+          var portIdNorm = normPort(input.sourceId);
+          function isMeaningful(val) {
+            var v = text(val);
+            if (!v || /^[A-Z]{2,4}[0-9]{4,}$/.test(v)) return false;
+            var vn = normPort(v);
+            if (portNameNorm && vn === portNameNorm) return false;
+            if (portIdNorm && vn === portIdNorm) return false;
+            return true;
+          }
+          // Explicit TV custom rename beats generic port echoes; otherwise prefer
+          // CEC deviceName, MQTT displayname2, or displayname/displayName.
+          var ordered = [input.rename, input.deviceName, input.displayname2,
+            input.displayname, input.displayName];
+          var resolved = "";
+          for (var c = 0; c < ordered.length; c++) {
+            if (isMeaningful(ordered[c])) { resolved = text(ordered[c]); break; }
+          }
+          if (!resolved) {
+            resolved = text(input.deviceName) || text(input.displayname2) ||
+              text(input.displayname) || text(input.displayName) ||
+              text(input.rename) || text(input.name) || String(input.sourceId);
+          }
           if (/^[A-Z]{2,4}[0-9]{4,}$/.test(resolved) && sdk.i18n && sdk.i18n.t) {
             try {
               var translated = sdk.i18n.t(resolved);
@@ -506,6 +598,13 @@
                   app = this.apps[j];
                   break;
                 }
+              }
+              if (!app && !this._appsResolved && !this.apps.length) {
+                // First frame (issue #54): the saved pins are known before the
+                // platform callback lands. Hold their slots so the tiles after
+                // them do not shift when the real favorites arrive.
+                items.push({ kind: "favorite-pending", label: "", sub: "" });
+                count++;
               }
               if (app) {
                 items.push({
@@ -661,18 +760,38 @@
           return (table && table.fallback) || "";
         },
         // Cobalt-safe raster PNG hardware render lookup (never SVG — findings 13 §8).
-        deviceArtPng: function (name) {
+        deviceArtPngMatch: function (name) {
           var table = root.AlvidaaNativeDeviceArt;
           if (!table || !table.pngs || typeof table.pngs !== "object") return "";
           var label = text(name).toLowerCase();
+          if (!label) return "";
+          var rules = table.pngRules || [];
+          for (var i = 0; i < rules.length; i++) {
+            var pattern = null;
+            try { pattern = new RegExp(rules[i][0], "i"); } catch (_) { pattern = null; }
+            if (pattern && pattern.test(label)) return rules[i][1];
+          }
+          return "";
+        },
+        deviceArtPng: function (name) {
+          var table = root.AlvidaaNativeDeviceArt;
+          if (!table || !table.pngs || typeof table.pngs !== "object") return "";
+          var asset = this.deviceArtPngMatch(name) || table.pngFallback || "";
+          return asset ? allowedRaster(table.pngs[asset]) : "";
+        },
+        // Match the owner's display label first, then fall back to raw CEC / TV
+        // fields so a custom port label like "Living Room" still gets PS5/Fire TV art.
+        deviceArtPngForInput: function (input, displayLabel) {
+          var table = root.AlvidaaNativeDeviceArt;
+          if (!table || !table.pngs || typeof table.pngs !== "object") return "";
+          var candidates = [displayLabel || this.sourceName(input)];
+          if (input && typeof input === "object") {
+            candidates.push(input.deviceName, input.displayname2,
+              input.displayname, input.displayName, input.rename, input.name);
+          }
           var asset = "";
-          if (label) {
-            var rules = table.pngRules || [];
-            for (var i = 0; i < rules.length; i++) {
-              var pattern = null;
-              try { pattern = new RegExp(rules[i][0], "i"); } catch (_) { pattern = null; }
-              if (pattern && pattern.test(label)) { asset = rules[i][1]; break; }
-            }
+          for (var i = 0; i < candidates.length && !asset; i++) {
+            asset = this.deviceArtPngMatch(candidates[i]);
           }
           if (!asset) asset = table.pngFallback || "";
           return asset ? allowedRaster(table.pngs[asset]) : "";
@@ -902,6 +1021,15 @@
           if (Array.isArray(hidden) && hidden.length) return !inAppList(hidden, app);
           return true;
         },
+        allInputs: function () {
+          var raw = (this._lastData && this._lastData.sources) || this.sources;
+          return this.sortInputs(raw);
+        },
+        inputVisible: function (input) {
+          var hidden = this.prefs && this.prefs.hiddenInputs;
+          if (Array.isArray(hidden) && hidden.length) return !inInputList(hidden, input);
+          return true;
+        },
         settingsRows: function () {
           var vm = this, rows = [];
           if (this.settingsPage === "name") return rows;
@@ -921,16 +1049,21 @@
             return rows;
           }
           if (this.settingsPage === "inputs") {
-            this.sources.forEach(function (input) {
+            var hasOrder = Array.isArray(this.prefs && this.prefs.inputOrder) &&
+              this.prefs.inputOrder.length > 0;
+            this.allInputs().forEach(function (input) {
               if (!input || input.sourceId == null) return;
+              var visible = vm.inputVisible(input);
               var custom = vm.prefs && vm.prefs.customNames &&
                 text(vm.prefs.customNames[String(input.sourceId)]);
               rows.push({
                 kind: "input", input: input,
                 label: vm.sourceName(input),
-                value: custom ? "custom" : "",
-                sub: String(input.sourceId),
-                speak: vm.sourceName(input) + (custom ? ", custom name" : "")
+                value: !visible ? "hidden" : (custom ? "custom" : ""),
+                sub: String(input.sourceId) + (!visible && custom ? " \u00b7 custom" : ""),
+                speak: vm.sourceName(input) +
+                  (custom ? ", custom name" : "") +
+                  (!visible ? ", hidden" : "")
               });
               if (custom) {
                 rows.push({
@@ -940,10 +1073,47 @@
                 });
               }
             });
+            if (this.allInputs().length > 1) {
+              rows.push({
+                kind: "open-input-order",
+                label: "Reorder inputs",
+                sub: hasOrder ? "custom order active" : "change dock order",
+                speak: "Reorder inputs"
+              });
+            }
+            return rows;
+          }
+          if (this.settingsPage === "input-order") {
+            this.allInputs().forEach(function (input, idx) {
+              if (!input || input.sourceId == null) return;
+              var visible = vm.inputVisible(input);
+              var live = signalOf(input);
+              rows.push({
+                kind: "input-order-item", input: input,
+                label: (idx + 1) + ". " + vm.sourceName(input),
+                sub: String(input.sourceId) + (live ? " \u00b7 connected" : ""),
+                value: visible ? "\u2039  #" + (idx + 1) + "  \u203a" : "hidden",
+                speak: vm.sourceName(input) + ", position " + (idx + 1) +
+                  (visible ? "" : ", hidden")
+              });
+            });
+            var order = this.prefs && this.prefs.inputOrder;
+            if (Array.isArray(order) && order.length) {
+              rows.push({
+                kind: "reset-input-order",
+                label: "Reset order",
+                sub: "restores the TV's default input order",
+                speak: "Reset input order"
+              });
+            }
             return rows;
           }
           var total = this.allApps().length, customCount = 0;
-          this.sources.forEach(function (input) {
+          var allIn = this.allInputs();
+          var hiddenInCount = Math.max(0, allIn.length - this.sources.length);
+          var hasInputOrder = Array.isArray(this.prefs && this.prefs.inputOrder) &&
+            this.prefs.inputOrder.length > 0;
+          allIn.forEach(function (input) {
             if (vm.prefs && vm.prefs.customNames &&
                 text(vm.prefs.customNames[String(input.sourceId)])) customCount++;
           });
@@ -958,9 +1128,12 @@
             sub: this.apps.length + " shown, " + (total - this.apps.length) + " hidden"
           });
           rows.push({
-            kind: "open-inputs", label: "Input names",
-            sub: this.sources.length + " inputs" +
-              (customCount ? " \u00b7 " + customCount + " renamed" : "")
+            kind: "open-inputs", label: "Inputs",
+            sub: (hiddenInCount ?
+              (this.sources.length + " shown, " + hiddenInCount + " hidden") :
+              (allIn.length + " inputs")) +
+              (customCount ? " \u00b7 " + customCount + " renamed" : "") +
+              (hasInputOrder ? " \u00b7 custom order" : "")
           });
           var only = this.prefs && this.prefs.onlyApps;
           if (Array.isArray(only) && only.length) {
@@ -1059,6 +1232,58 @@
           writePref("alvidaa_only_apps", []);
           this.readPrefs();
         },
+        toggleInputVisible: function (input) {
+          if (!input || input.sourceId == null) return;
+          var visible = this.inputVisible(input);
+          if (visible && this.sources.length <= 1) {
+            this.showToast("keep at least one input");
+            return;
+          }
+          var hidden = Array.isArray(this.prefs.hiddenInputs) ? this.prefs.hiddenInputs.slice() : [];
+          var id = String(input.sourceId).trim().toLowerCase();
+          var name = text(input.name).toLowerCase();
+          var rename = text(input.rename).toLowerCase();
+          var keep = [];
+          for (var i = 0; i < hidden.length; i++) {
+            var entry = String(hidden[i]).trim().toLowerCase();
+            if (entry === id || (name && entry === name) || (rename && entry === rename)) continue;
+            keep.push(hidden[i]);
+          }
+          if (visible) keep.push(String(input.sourceId));
+          writePref("alvidaa_hidden_inputs", keep);
+          this.readPrefs();
+        },
+        moveInput: function (input, dir) {
+          if (!input || input.sourceId == null || !dir) return;
+          var all = this.allInputs();
+          var order = [];
+          var at = -1;
+          var targetId = String(input.sourceId);
+          for (var i = 0; i < all.length; i++) {
+            var sid = String(all[i].sourceId);
+            order.push(sid);
+            if (sid === targetId) at = i;
+          }
+          var next = at + (dir < 0 ? -1 : 1);
+          if (at < 0 || next < 0 || next >= order.length) return;
+          var tmp = order[at];
+          order[at] = order[next];
+          order[next] = tmp;
+          writePref("alvidaa_input_order", order);
+          this.readPrefs();
+          if (this.settings && this.settingsPage === "input-order") {
+            this.settingsIndex = next;
+            this.clamp();
+          }
+        },
+        resetInputOrder: function () {
+          writePref("alvidaa_input_order", []);
+          this.readPrefs();
+          if (this.settings && this.settingsPage === "input-order") {
+            this.settingsIndex = 0;
+            this.clamp();
+          }
+        },
         openNameEditor: function (input) {
           if (!input || input.sourceId == null) return;
           this.settingsPage = "name";
@@ -1121,10 +1346,12 @@
           else if (row.kind === "idle") this.cycleIdle(1);
           else if (row.kind === "open-apps") { this.settingsPage = "apps"; this.settingsIndex = 0; this.clamp(); }
           else if (row.kind === "open-inputs") { this.settingsPage = "inputs"; this.settingsIndex = 0; this.clamp(); }
+          else if (row.kind === "open-input-order") { this.settingsPage = "input-order"; this.settingsIndex = 0; this.clamp(); }
           else if (row.kind === "only-list") this.clearOnlyList();
           else if (row.kind === "app") this.toggleAppVisible(row.app);
           else if (row.kind === "input") this.openNameEditor(row.input);
           else if (row.kind === "reset-name") this.resetName(row.input);
+          else if (row.kind === "reset-input-order") this.resetInputOrder();
         },
         nudgeSettingsRow: function (dir) {
           var row = this.settingsRows()[this.settingsIndex];
@@ -1134,6 +1361,8 @@
           else if (row.kind === "clock12h") this.toggleClock12h();
           else if (row.kind === "wallpaper") this.cycleWallpaper(dir);
           else if (row.kind === "app") this.togglePin(row.app);
+          else if (row.kind === "input") this.toggleInputVisible(row.input);
+          else if (row.kind === "input-order-item") this.moveInput(row.input, dir);
           else if (row.kind === "idle") this.cycleIdle(dir);
         },
         handleSettingsKey: function (code) {
@@ -1147,6 +1376,12 @@
             return false;
           }
           if (code === keys.BACK || code === keys.RETURN) {
+            if (this.settingsPage === "input-order") {
+              this.settingsPage = "inputs";
+              this.settingsIndex = 0;
+              this.clamp();
+              return true;
+            }
             if (this.settingsPage !== "root") {
               this.settingsPage = "root";
               this.clamp();
@@ -1175,7 +1410,7 @@
             return;
           }
           var item = this.appItems()[this.app];
-          if (!item) return;
+          if (!item || item.kind === "favorite-pending") return;
           if (item.kind === "favorite") {
             this.showToast("Opening " + (item.label || "app") + "\u2026");
             this.recordLaunch(item.appId);
@@ -1850,7 +2085,7 @@
           }
           // Hardware asset: Cobalt-safe PNG data URI via background-image first,
           // falling back cleanly to scaled div shapes when no PNGs are baked.
-          var pngUri = this.deviceArtPng(fullName);
+          var pngUri = this.deviceArtPngForInput(input, fullName);
           var shapeName = pngUri ? "" : this.deviceArtName(fullName);
           if (pngUri) {
             tile.push(h("div", {
@@ -1962,7 +2197,18 @@
                 "radial-gradient(circle at 50% 46%, rgba(255,255,255,0.12), rgba(255,255,255,0) 70%)"
             }) }));
           }
-          if (item.kind === "favorite") {
+          if (item.kind === "favorite-pending") {
+            // Same 108px icon box as a real favorite, no letter badge, so the
+            // icon swaps in without a shift.
+            children.push(h("div", {
+              attrs: { "data-favorite-placeholder": "true", "aria-hidden": "true" },
+              style: box((DOCK_SIZE - 108) / 2, 40, 108, 108, {
+                borderRadius: 26, overflow: "hidden",
+                backgroundColor: "rgba(9,13,22,0.56)",
+                border: "1px solid rgba(255,255,255,0.10)"
+              })
+            }));
+          } else if (item.kind === "favorite") {
             // Subtle pin star top-left.
             children.push(h("div", { style: box(20, 15, 22, 22, {
               fontSize: 15, lineHeight: 22,
@@ -2332,11 +2578,12 @@
           var spX = 440, spY = 120, spW = 1040, spH = 840;
           var spPanel = [specularEdge(spW, 44, 0.35)];
           var spTitles = { root: "HOME SETTINGS", apps: "APPS",
-            inputs: "INPUT NAMES", name: "RENAME INPUT" };
+            inputs: "INPUTS", "input-order": "REORDER INPUTS", name: "RENAME INPUT" };
           var spHints = {
             root: "OK select \u00b7 \u2039 \u203a change \u00b7 BACK close",
             apps: "OK show/hide \u00b7 \u2039 \u203a pin \u00b7 BACK back",
-            inputs: "OK rename \u00b7 BACK back",
+            inputs: "OK select \u00b7 \u2039 \u203a show/hide \u00b7 BACK back",
+            "input-order": "\u2039 \u203a reorder \u00b7 BACK back",
             name: "OK key \u00b7 BACK cancel"
           };
           spPanel.push(h("div", { style: box(56, 36, spW - 112, 26, {
@@ -2397,7 +2644,8 @@
               Math.max(0, spRows.length - spVisible)));
             if (!spRows.length) {
               spPanel.push(label(56, spListY + 8, 24,
-                this.settingsPage === "inputs" ? "no inputs reported" : "no apps reported",
+                (this.settingsPage === "inputs" || this.settingsPage === "input-order") ?
+                  "no inputs reported" : "no apps reported",
                 "#475569", 500));
             }
             for (var ri = spFirst; ri < spRows.length && ri < spFirst + spVisible; ri++) {
@@ -2426,7 +2674,8 @@
               if (spRow.value) {
                 var valPositive = spRow.value === "on" || spRow.value === "shown" || spRow.value === "custom";
                 var valAccent = spRow.value === "12-hour" || /min$/.test(spRow.value) ||
-                  spRow.kind === "wallpaper" && spRow.value !== "Minimal Dark";
+                  (spRow.kind === "wallpaper" && spRow.value !== "Minimal Dark") ||
+                  (spRow.kind === "input-order-item" && spRow.value !== "hidden");
                 spInner.push(h("div", { style: box(spW - 112 - 200, (rowCardH - 36) / 2, 176, 36, {
                   borderRadius: 18,
                   backgroundColor: valPositive ? "rgba(16,185,129,0.16)" :

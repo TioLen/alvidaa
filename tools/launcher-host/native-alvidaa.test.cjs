@@ -1105,7 +1105,7 @@ test('settings: the Launcher door opens the layer, Back returns to view 2, glass
   const texts = flat.flatMap(n => n.children || []).filter(c => typeof c === 'string');
   assert.ok(texts.includes('HOME SETTINGS'));
   assert.ok(texts.includes('Auto-switch on boot'));
-  assert.ok(texts.includes('Input names'));
+  assert.ok(texts.includes('Inputs'));
   assert.ok(texts.includes('Home settings'), 'the door itself is on the row behind the glass');
   v.handleKey(k.BACK);
   assert.equal(v.settings, false);
@@ -1204,7 +1204,7 @@ test('settings: the keyboard renames an input and the dock labels follow', () =>
   v.handleKey(k.DOWN);
   v.handleKey(k.ENTER); // inputs page
   assert.equal(v.settingsPage, 'inputs');
-  assert.equal(v.settingsRows().length, 3);
+  assert.equal(v.settingsRows().length, 4);
   assert.equal(v.settingsRows()[1].label, 'PlayStation 5');
   assert.equal(v.settingsRows()[1].value, '');
   v.settingsIndex = 1;
@@ -1223,7 +1223,7 @@ test('settings: the keyboard renames an input and the dock labels follow', () =>
   assert.equal(v.settingsPage, 'inputs');
   assert.equal(f.store.get('alvidaa_custom_names'), '{"HDMI2":"PS5"}');
   assert.equal(v.settingsRows()[1].value, 'custom');
-  assert.equal(v.settingsRows().length, 4, 'a Reset row appeared under the renamed input');
+  assert.equal(v.settingsRows().length, 5, 'a Reset row appeared under the renamed input');
   assert.equal(v.sourceName(v.sources[1]), 'PS5');
   v.zone = 'dock';
   v.dock = 1;
@@ -1266,14 +1266,14 @@ test('settings: the Reset row clears one custom name', () => {
   v.handleKey(k.DOWN);
   v.handleKey(k.DOWN);
   v.handleKey(k.ENTER); // inputs page
-  assert.equal(v.settingsRows().length, 4);
+  assert.equal(v.settingsRows().length, 5);
   assert.equal(v.settingsRows()[2].kind, 'reset-name');
   assert.equal(v.settingsRows()[2].label, 'Reset name');
   v.settingsIndex = 2;
   v.handleKey(k.ENTER);
   assert.equal(f.store.get('alvidaa_custom_names'), '{}');
   assert.equal(v.sourceName(v.sources[1]), 'PlayStation 5');
-  assert.equal(v.settingsRows().length, 3, 'the Reset row disappears with the custom name');
+  assert.equal(v.settingsRows().length, 4, 'the Reset row disappears with the custom name');
   v.stop();
 });
 
@@ -1377,7 +1377,7 @@ test('settings: announce speaks the focused row and keyboard cell', () => {
   assert.deepEqual(spoken, ['Auto-switch on boot, off']);
   v.settingsIndex = 2;
   v.announce();
-  assert.equal(spoken[1], 'Input names');
+  assert.equal(spoken[1], 'Inputs');
   v.handleKey(KEYS.ENTER); // inputs page
   v.announce();
   assert.equal(spoken[2], 'TV');
@@ -1591,6 +1591,54 @@ test('first frame: the dock paints placeholder tiles at final geometry before th
   flat = flatten(draw());
   assert.equal(placeholders(flat).length, 0);
   assert.ok(texts(flat).includes('no inputs reported'));
+  v.stop();
+});
+
+
+test('first frame: saved favorites hold their slots before the payload, so the tiles after them do not shift', () => {
+  const f = setup({ storage: { alvidaa_favorites: ['1', '2'] } }), v = f.instance;
+  let deliver;
+  f.root.AlvidaaNativePlatform = (_sdk, callback) => ({
+    start() { deliver = callback; },
+    stop() {},
+    launchApp() { f.calls.push(['launch']); }, changeSource() {},
+    openSettings() { f.calls.push(['settings']); }
+  });
+  v.start();
+  const draw = () => f.component.render.call(v, (tag, data, children) => ({ tag, data, children }));
+  const slots = flat => flat.filter(n => n.data && n.data.attrs &&
+    n.data.attrs.role === 'button' && n.data.style.top === '1794px');
+  const pending = flat => flat.filter(n => n.data && n.data.attrs &&
+    n.data.attrs['data-favorite-placeholder']);
+
+  // Before the payload: two pinned slots plus Apps, Settings and Launcher.
+  let flat = flatten(draw());
+  assert.equal(pending(flat).length, 2, 'one placeholder per saved favorite');
+  const before = slots(flat).map(n => n.data.style.left);
+  assert.equal(before.length, 5);
+
+  // A key on a placeholder must not launch anything or open TV settings.
+  v.zone = 'apps'; v.app = 0;
+  v.activate();
+  assert.deepEqual(f.calls.filter(c => c[0] === 'launch' || c[0] === 'settings'), []);
+
+  // The adapter's first synchronous refresh may be empty while the app
+  // service retries. That is not a resolved app list and must not shift doors.
+  deliver({ apps: [], sources: [], errors: ['Apps: not ready'], waiting: true, retrying: true });
+  flat = flatten(draw());
+  assert.equal(pending(flat).length, 2, 'keep saved slots while native app service retries');
+  assert.deepEqual(slots(flat).map(n => n.data.style.left), before);
+
+  // The payload lands: real favorites replace the placeholders and the later
+  // tiles (Apps, Settings, Launcher) stay in the same columns.
+  deliver({
+    apps: [{ appId: '1', appName: 'Netflix' }, { appId: '2', appName: 'Plex' }],
+    sources: [{ sourceId: 0, name: 'TV', is_signal: '1' }],
+    errors: [], waiting: false
+  });
+  flat = flatten(draw());
+  assert.equal(pending(flat).length, 0, 'placeholders unmount with the payload');
+  assert.deepEqual(slots(flat).map(n => n.data.style.left), before);
   v.stop();
 });
 
@@ -2269,5 +2317,175 @@ test('backdrop switcher: cycles bundled gallery wallpapers and minimal dark in H
   v.handleKey(k.RIGHT);
   assert.equal(v.settingsRows()[idx].value, 'Minimal Dark');
   assert.equal(v.activeWallpaper(), '');
+  v.stop();
+});
+
+test('inputs: hidden inputs filter dock, smart focus, and auto-switch while staying in allInputs', () => {
+  const f = setup({
+    storage: {
+      alvidaa_hidden_inputs: ['0'],
+      alvidaa_auto_switch: true
+    }
+  }), v = f.instance;
+  v.start();
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI2', 'HDMI3']);
+  assert.deepEqual(Array.from(v.allInputs(), s => String(s.sourceId)), ['0', 'HDMI2', 'HDMI3']);
+  assert.equal(v.dock, 1, 'smart focus picks the sole live visible input (HDMI3)');
+  assert.equal(v.autoSwitchId, 'HDMI3', 'auto-switch considers only visible live inputs');
+  v.stop();
+});
+
+test('inputs: input order sorts dock and appends unseen inputs in vendor order', () => {
+  const f = setup({
+    storage: {
+      alvidaa_input_order: ['HDMI3', '0']
+    }
+  }), v = f.instance;
+  v.start();
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI3', '0', 'HDMI2']);
+  assert.deepEqual(Array.from(v.allInputs(), s => String(s.sourceId)), ['HDMI3', '0', 'HDMI2']);
+  v.stop();
+});
+
+test('settings: Inputs toggles show/hide with Left/Right, refuses hiding last input, and opens Reorder inputs', () => {
+  const f = setup(), v = f.instance, k = KEYS;
+  v.start();
+  openSettings(v);
+  const rootIdx = v.settingsRows().findIndex(r => r.kind === 'open-inputs');
+  assert.equal(v.settingsRows()[rootIdx].label, 'Inputs');
+  assert.equal(v.settingsRows()[rootIdx].sub, '3 inputs');
+  v.settingsIndex = rootIdx;
+  v.handleKey(k.ENTER); // Inputs page
+  assert.equal(v.settingsPage, 'inputs');
+  assert.equal(v.settingsRows().length, 4);
+  assert.equal(v.settingsRows()[3].kind, 'open-input-order');
+  assert.equal(v.settingsRows()[3].label, 'Reorder inputs');
+
+  // Hide TV (index 0) and HDMI3 (index 2) via Left/Right; verify last visible input cannot be hidden.
+  v.settingsIndex = 0;
+  v.handleKey(k.RIGHT);
+  assert.equal(f.store.get('alvidaa_hidden_inputs'), '["0"]');
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI2', 'HDMI3']);
+  assert.equal(v.settingsRows()[0].value, 'hidden');
+
+  v.settingsIndex = 2;
+  v.handleKey(k.RIGHT);
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI2']);
+
+  v.settingsIndex = 1; // HDMI2 is the sole visible input
+  v.handleKey(k.RIGHT);
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI2'], 'last visible input stays shown');
+  assert.equal(v.toast, 'keep at least one input');
+
+  // Unhide HDMI3 so two inputs are visible again.
+  v.settingsIndex = 2;
+  v.handleKey(k.LEFT);
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI2', 'HDMI3']);
+
+  // Enter Reorder inputs from the bottom row of Inputs.
+  v.settingsIndex = 3;
+  v.handleKey(k.ENTER);
+  assert.equal(v.settingsPage, 'input-order');
+  assert.equal(v.settingsRows().length, 3, 'no Reset order row until custom order is saved');
+  assert.equal(v.settingsRows()[0].label, '1. TV');
+  assert.equal(v.settingsRows()[0].value, 'hidden');
+  assert.equal(v.settingsRows()[1].value, '\u2039  #2  \u203a');
+
+  // OK on an input row in Reorder inputs does not toggle show/hide.
+  v.settingsIndex = 0;
+  v.handleKey(k.ENTER);
+  assert.equal(v.settingsRows()[0].value, 'hidden', 'OK is a no-op on reorder items');
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI2', 'HDMI3']);
+
+  // Reorder with Left/Right: move HDMI3 (index 2) left twice -> index 1 -> index 0; focus tracks moved item.
+  v.settingsIndex = 2;
+  v.handleKey(k.LEFT);
+  assert.equal(v.settingsIndex, 1);
+  assert.deepEqual(Array.from(v.allInputs(), s => String(s.sourceId)), ['0', 'HDMI3', 'HDMI2']);
+  assert.deepEqual(Array.from(v.sources, s => String(s.sourceId)), ['HDMI3', 'HDMI2']);
+  assert.equal(v.settingsRows().length, 4, 'Reset order row appears once custom order is set');
+
+  v.handleKey(k.LEFT);
+  assert.equal(v.settingsIndex, 0);
+  assert.deepEqual(Array.from(v.allInputs(), s => String(s.sourceId)), ['HDMI3', '0', 'HDMI2']);
+  // Clamps cleanly at start.
+  v.handleKey(k.LEFT);
+  assert.equal(v.settingsIndex, 0);
+
+  // Render REORDER INPUTS panel cleanly.
+  const texts = flatten(f.component.render.call(v, (tag, data, children) => ({ tag, data, children })))
+    .flatMap(n => n.children || []).filter(c => typeof c === 'string');
+  assert.ok(texts.includes('REORDER INPUTS'));
+  assert.ok(texts.includes('Reset order'));
+
+  // Activate Reset order row.
+  v.settingsIndex = 3;
+  v.handleKey(k.ENTER);
+  assert.equal(f.store.get('alvidaa_input_order'), '[]');
+  assert.deepEqual(Array.from(v.allInputs(), s => String(s.sourceId)), ['0', 'HDMI2', 'HDMI3']);
+  assert.equal(v.settingsRows().length, 3, 'Reset order row disappears after reset');
+
+  // Back returns to Inputs, then Back again returns to root and reflects hidden count.
+  v.handleKey(k.BACK);
+  assert.equal(v.settingsPage, 'inputs');
+  v.handleKey(k.BACK);
+  assert.equal(v.settingsPage, 'root');
+  const updatedRoot = v.settingsRows().find(r => r.kind === 'open-inputs');
+  assert.equal(updatedRoot.sub, '2 shown, 1 hidden');
+  v.stop();
+});
+
+test('signal detection: supports SDK camelCase hasSignal/isSignal and ORs snake_case is_signal/has_signal', () => {
+  const f = setup(), v = f.instance;
+  v.start();
+  // 50A51HUV SDK uses camelCase `hasSignal` boolean; no snake_case fields exist.
+  v.sources = [
+    { sourceId: 'TV', name: 'TV', hasSignal: false },
+    { sourceId: 'HDMI1', name: 'HDMI1', deviceName: 'PlayStation 5', hasSignal: true },
+    { sourceId: 'HDMI2', name: 'HDMI2', rename: 'Fire TV', is_signal: 0, has_signal: '1' },
+    { sourceId: 'HDMI3', name: 'HDMI3', isSignal: 1 },
+    { sourceId: 'AVS', name: 'AV', signal: true }
+  ];
+  assert.equal(v.smartIndex(), 1, 'smartIndex finds the first camelCase hasSignal:true input');
+  v.dock = 1;
+  const flat = flatten(f.component.render.call(v, (tag, data, children) => ({ tag, data, children })));
+  const texts = flat.flatMap(n => n.children || []).filter(c => typeof c === 'string');
+  assert.ok(texts.includes('4 live'), 'all 4 signal conventions count toward live inputs');
+  assert.ok(texts.includes('connected'), 'focused PlayStation 5 renders as connected');
+  assert.equal(texts.filter(t => t === 'LIVE').length, 4, 'all 4 live inputs render LIVE dots');
+  v.stop();
+});
+
+test('custom labels & CEC fallback: resolves displayname, TV rename over generic port echo, and raw CEC hardware art', () => {
+  const f = setup(), v = f.instance;
+  f.root.AlvidaaNativeDeviceArt = {
+    rules: [], icons: {}, fallback: 'box',
+    pngRules: [['(playstation|\\bps5\\b)', 'ps5'], ['(fire\\s*tv|\\baft[a-z0-9]{1,4}\\b)', 'fire-tv']],
+    pngs: {
+      ps5: 'data:image/png;base64,PS5PNG',
+      'fire-tv': 'data:image/png;base64,FIREPNG',
+      hdmi: 'data:image/png;base64,HDMIPNG'
+    },
+    pngFallback: 'hdmi',
+    doors: {}
+  };
+  v.start();
+  // Explicit TV rename beats a generic port-echo deviceName ("HDMI2").
+  assert.equal(v.sourceName({ sourceId: 'HDMI2', name: 'HDMI2', deviceName: 'HDMI2', rename: 'PS5' }), 'PS5');
+  // Generic/empty/i18n rename yields to real CEC deviceName.
+  assert.equal(v.sourceName({ sourceId: 'HDMI2', name: 'HDMI2', rename: 'HDMI2', deviceName: 'PlayStation 5' }), 'PlayStation 5');
+  assert.equal(v.sourceName({ sourceId: 'HDMI3', name: 'HDMI3', rename: 'LA0159', deviceName: 'Fire TV Stick' }), 'Fire TV Stick');
+  // Builds using `displayname` / `displayName` resolve cleanly.
+  assert.equal(v.sourceName({ sourceId: 'HDMI1', name: 'HDMI1', displayname: 'PS5' }), 'PS5');
+  assert.equal(v.sourceName({ sourceId: 'HDMI3', name: 'HDMI3', displayName: 'Fire TV' }), 'Fire TV');
+  // Case-insensitive sourceId lookup in alvidaa_custom_names even when input.name differs.
+  v.prefs.customNames = { hdmi2: 'Game Room' };
+  const ps5Input = { sourceId: 'HDMI2', name: 'HDMI 2', deviceName: 'PlayStation 5', hasSignal: true };
+  assert.equal(v.sourceName(ps5Input), 'Game Room');
+  // Even with a non-hardware custom label ("Game Room"), hardware art still detects PS5 via CEC deviceName!
+  assert.equal(v.deviceArtPngForInput(ps5Input), 'data:image/png;base64,PS5PNG');
+  // Raw Amazon Fire TV model CEC string ("AFTMM") still resolves Fire TV art.
+  const fireInput = { sourceId: 'HDMI3', name: 'HDMI3', deviceName: 'AFTMM', hasSignal: true };
+  assert.equal(v.deviceArtPngForInput(fireInput), 'data:image/png;base64,FIREPNG');
   v.stop();
 });
