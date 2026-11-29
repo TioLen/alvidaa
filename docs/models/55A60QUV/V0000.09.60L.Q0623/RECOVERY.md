@@ -1,236 +1,236 @@
 # Recovery — 55A6NV after factory reset
 
-**Purpose:** Restaurar a Lane 1 (Alvidaa Home externo) após um reset de fábrica da TV.
+**Purpose:** Restore Lane 1 (external Alvidaa Home) after a factory reset of the TV.
 
 > **Applies to `55A6NV` (platform model `55A60QUV`) on `MTK9603`, VIDAA `U09.60`,
-> firmware `V0000.09.60L.Q0623`.** Este guia pressupõe que o pairing (certificado
-> MQTT + credenciais) foi feito anteriormente. Se o pairing está expirado, execute
-> o procedimento de emparelhamento primeiro.
+> firmware `V0000.09.60L.Q0623`.** This guide assumes that pairing (MQTT certificate
+> and credentials) was completed previously. If pairing has expired, run
+> the pairing procedure first.
 
-**✅ Watcher (atualizado 2026-11-29):** O botão Home retorna ao Alvidaa depois
-de um ciclo de energia real — inclusive na **primeira** pressão após o boot, sem
-abrir o app antes. A falha anterior não era o identity gate: o arquivo
-`/APPS/websdk/Appinfo.json` tinha desaparecido, então o tile não existia e a
-applist (montada no boot) não tinha `vidaa-home`. O instalador agora cria o
-registro quando ele está ausente. Ver
+**✅ Watcher (updated 2026-11-29):** The Home button returns to Alvidaa after
+a full power cycle—including on the **first** press after boot, without
+opening the app first. The earlier failure was not the identity gate: the file
+`/APPS/websdk/Appinfo.json` was missing, so the tile did not exist and the
+boot-time app list did not contain `vidaa-home`. The installer now creates the
+registry entry when it is missing. See
 [02-registry-recovery.md](./findings/02-registry-recovery.md),
-[03-post-reboot-verification.md](./findings/03-post-reboot-verification.md) e
+[03-post-reboot-verification.md](./findings/03-post-reboot-verification.md) and
 [04-second-power-cycle.md](./findings/04-second-power-cycle.md).
 
-## Estado pós-reset
+## Post-reset state
 
-Depois de um reset de fábrica, a TV volta ao estado original:
-- ❌ Alvidaa Home instalado (tile `vidaa-home`) removido
-- ❌ Configuração de watcher desativada
-- ✅ Pairing MQTT ainda pode estar ativo (tokens podem ter validade de 30 dias)
-- ✅ Servidor externo ainda pode estar rodando
+After a factory reset, the TV returns to its original state:
+- ❌ Installed Alvidaa Home (`vidaa-home` tile) removed
+- ❌ Watcher configuration disabled
+- ✅ MQTT pairing may still be active (tokens may be valid for 30 days)
+- ✅ External server may still be running
 
-## Verificar estado do pairing
+## Check pairing status
 
-### Opção 1: Tentar conectar ao TV (mais rápido)
+### Option 1: Try connecting to the TV (fastest)
 
-No seu notebook (onde o servidor roda):
+On your laptop (where the server runs):
 
 ```bash
 cd /home/profgabriel/alvidaa
 python3 -I server/vidaa_server.py 192.168.15.30 8765
 ```
 
-Observe a saída:
-- **Se aparecer "connected to TV at 192.168.15.30:36669 (token auth)"** → Pairing ainda válido
-- **Se aparecer "MQTT rejected (rc=134...)"** → Token expirado, precisa re-pairar
-- **Se aparecer "TV not reachable"** → TV offline ou IP mudou
+Check the output:
+- **If you see "connected to TV at 192.168.15.30:36669 (token auth)"** → Pairing is still valid
+- **If you see "MQTT rejected (rc=134...)"** → Token expired; pairing must be repeated
+- **If you see "TV not reachable"** → TV is offline or its IP changed
 
-### Opção 2: Verificar tokens
+### Option 2: Check tokens
 
 ```bash
 cat server/keys/tokens.json | python3 -m json.tool
 ```
 
-Se o arquivo estiver vazio ou não existir, o pairing necessita ser refeito.
+If the file is empty or does not exist, pairing must be repeated.
 
-## Procedimento A: Pairing ainda válido
+## Procedure A: Pairing is still valid
 
-Se o pairing estiver ativo, basta reinstalar a launcher:
+If pairing is active, simply reinstall the launcher:
 
-### Passo 1: Verificar configuração do servidor
+### Step 1: Check the server configuration
 
 ```bash
 cat server/config.json | python3 -m json.tool
 ```
 
-O `serverUrl` deve estar apontando para o IP correto do notebook no LAN.
+`serverUrl` must point to the laptop’s correct LAN IP address.
 
-### Passo 2: Instalar o Alvidaa Home
+### Step 2: Install Alvidaa Home
 
-1. Certifique-se de que o servidor está rodando:
+1. Make sure the server is running:
    ```bash
    cd /home/profgabriel/alvidaa
    python3 -I server/vidaa_server.py 192.168.15.30 8765
    ```
 
-2. Na TV, abra o navegador e acesse:
+2. On the TV, open the browser and go to:
    ```
    http://192.168.15.99:8765/install-alvidaa-home.html
    ```
-   (192.168.15.99 = IP do notebook servidOR)
+   (192.168.15.99 = laptop server IP)
 
-3. Clique em "Add Home" (não em "Remove")
+3. Click "Add Home" (not "Remove")
 
-4. A TV mostrará: `status: 200`. Se o registro já existe, a resposta é
-   `{"alreadyInstalled":true}` e nada é reescrito — pode clicar sem medo.
+4. The TV should display `status: 200`. If the registry entry already exists, the response is
+   `{"alreadyInstalled":true}` and nothing is rewritten; it is safe to click.
 
-5. Reinicie a TV (Settings → System → Restart ou tire da tomada) para
-   refrescar a lista de apps. A applist é montada no boot: standby não basta.
+5. Restart the TV (Settings → System → Restart, or unplug it) to
+   refresh the app list. The list is built at boot; standby is not sufficient.
 
-### Passo 3: Verificar instalação
+### Step 3: Verify the installation
 
-Após reiniciar, abra:
-- Na tela principal, deve aparecer o tile **"Home"**
-- Selecione e abra → Deve abrir a página com o relógio e apps
+After restarting, check:
+- The main screen should show the tile **"Home"**
+- Select and open it → The page with the clock and app tiles should appear
 
-Se o tile não aparecer, confira se o registro sobreviveu ao boot:
+If the tile does not appear, check whether the registry entry survived boot:
 
 ```
 http://192.168.15.99:8765/diag-appinfo-read.html?run=1
 ```
 
-A resposta deve mostrar `/APPS/websdk/Appinfo.json` com `ids: ["vidaa-home"]`.
-Se vier `ENOENT`, rode a instalação de novo (o instalador cria o arquivo).
+The response should show `/APPS/websdk/Appinfo.json` with `ids: ["vidaa-home"]`.
+If it returns `ENOENT`, run the installer again (it creates the file).
 
-### Passo 4: Configurar Home watcher
+### Step 4: Configure the Home watcher
 
-No Alvidaa Home:
-1. Clique no ícone de engrenagem (⚙️)
-2. Ajuste `homeDelay` se necessário (padrão: 0)
-3. Certifique-se de que `watcher.enabled: true`
+In Alvidaa Home:
+1. Click the gear icon (⚙️)
+2. Adjust `homeDelay` if needed (default: 0)
+3. Ensure `watcher.enabled: true`
 
-O watcher deve registrar no log:
+The watcher should log:
 
 ```
 state: app name='home' appId='vidaa-home'
 watcher: VIDAA home detected -> {'ok': True, 'launched': 'Home', 'url': 'http://<server>:8765/'}
 ```
 
-A primeira linha é o **input** do watcher (uma por transição de `statetype`); a
-segunda é a decisão. Se só a primeira aparecer, o bounce foi bloqueado (cooldown,
-`paused`, ou app fora da applist).
+The first line is the watcher **input** (one per `statetype` transition); the
+second is the decision. If only the first appears, the bounce was blocked (cooldown,
+`paused`, or app missing from the app list).
 
-`launched: 'Home (custom)'` é o fallback por URL (usado antes do primeiro boot
-em que a applist enxerga o tile) e também funciona.
+`launched: 'Home (custom)'` is the URL fallback (used before the first boot
+in which the app list recognizes the tile); it also works.
 
-> **Ao religar a TV:** o watcher só age com a sessão MQTT viva. O cliente agora
-> reconecta em 1–5 s (`reconnect_delay_set`), então o botão Home responde logo
-> depois da UI subir. Antes dessa correção o backoff padrão do paho chegava a
-> 120 s — nesse intervalo o botão Home não fazia nada até o app ser aberto à mão.
+> **When turning the TV back on:** the watcher only acts while the MQTT session is alive. The client now
+> reconnects in 1–5 s (`reconnect_delay_set`), so the Home button responds soon
+> after the UI starts. Before this fix, paho’s default backoff could reach
+> 120 s—in that interval the Home button did nothing until the app was opened manually.
 
-### Passo 5: Verificar servidor em andamento
+### Step 5: Check that the server is running
 
-No notebook, verifique que o servidor continua rodando. Se precisar de 24/7:
+On the laptop, check that the server is still running. For 24/7 operation:
 ```bash
-# Ver logs
-journalctl --user -u alvidaa -f  # se instalado como serviço
+# View logs
+journalctl --user -u alvidaa -f  # if installed as a service
 
-# Ou usar start-visible.sh
+# Or use start-visible.sh
 ./server/start-visible.sh
 ```
 
-## Como encontrar o MAC Wi-Fi da TV
+## How to find the TV’s Wi-Fi MAC address
 
-**Antes do pairing:** Acesse em Configurações → Rede → Status da rede → MAC Wi-Fi
+**Before pairing:** Go to Settings → Network → Network Status → Wi-Fi MAC
 
-O MAC tem o formato: `E8:51:77:E4:D4:12` (ou sem dois pontos: `E85177E4D412`). O `pair.py` aceita ambos.
+The MAC address format is: `E8:51:77:E4:D4:12` (or without colons: `E85177E4D412`). `pair.py` accepts both.
 
-> **Importante:** O MAC deve estar em **maiúsculas** e **formato XX:XX:XX:XX:XX:XX** (com dois pontos) para alguns firmwares. O `pair.py` tenta automaticamente ambos os formatos.
+> **Important:** Some firmware versions require the MAC address in **uppercase** and **XX:XX:XX:XX:XX:XX format** (with colons). `pair.py` automatically tries both formats.
 
-## Procedimento B: Pairing expirado
+## Procedure B: Pairing has expired
 
-Se o pairing expirou (rc=134 ou 135), precisa refazer o emparelhamento:
+If pairing has expired (rc=134 or 135), pair the TV again:
 
-### Passo 1: Remover tokens antigos
+### Step 1: Remove old tokens
 
 ```bash
 rm -f server/keys/tokens.json
 ```
 
-### Passo 2: Obter o MAC Wi-Fi da TV
+### Step 2: Get the TV’s Wi-Fi MAC address
 
-Na TV, vá em:
-**Configurações → Rede → Status da rede → MAC Wi-Fi**
+On the TV, go to:
+**Settings → Network → Network Status → Wi-Fi MAC**
 
-Copie o MAC (exemplo: `E8:51:77:E4:D4:12`)
+Copy the MAC address (example: `E8:51:77:E4:D4:12`)
 
-### Passo 3: Executar o pair.py
+### Step 3: Run `pair.py`
 
 ```bash
 cd /home/profgabriel/alvidaa/server
 TV_MAC=E8:51:77:E4:D4:12 python3 -I pair.py 192.168.15.30
 ```
 
-Onde:
-- `TV_MAC` é o MAC Wi-Fi da TV
-- `192.168.15.30` é o IP da TV na rede LAN
+Where:
+- `TV_MAC` is the TV’s Wi-Fi MAC address
+- `192.168.15.30` is the TV’s IP address on the LAN
 
-Na TV, aparecerá um PIN de 4 dígitos. Digite no terminal quando solicitado.
+A four-digit PIN will appear on the TV. Enter it in the terminal when prompted.
 
-### Passo 4: Verificar pairing
+### Step 4: Verify pairing
 
-O `tokens.json` deve ser criado com conteúdo. Teste:
+`tokens.json` should be created and contain data. Test it:
 
 ```bash
 python3 -I server/vidaa_server.py 192.168.15.30 8765
 ```
 
-Deve mostrar: "connected to TV ... (token auth)"
+It should display: "connected to TV ... (token auth)"
 
-### Passo 5: Instalar Alvidaa Home (ver Procedimento A)
+### Step 5: Install Alvidaa Home (see Procedure A)
 
-Siga os passos do Procedimento A, Parte 2.
+Follow Procedure A, Step 2.
 
-## Teardown (desinstalação)
+## Teardown (uninstallation)
 
-Para remover o Alvidaa Home:
+To remove Alvidaa Home:
 
-1. Na TV, abra o navegador e acesse:
+1. On the TV, open the browser and go to:
    ```
    http://192.168.15.99:8765/remove-alvidaa-home.html
    ```
 
-2. Clique em "Remove"
+2. Click "Remove"
 
-3. Apague o tile Alvidaa Home da TV (Configurações → Apps → Alvidaa Home → Desinstalar)
+3. Delete the Alvidaa Home tile from the TV (Settings → Apps → Alvidaa Home → Uninstall)
 
-4. Pare o servidor no notebook (Ctrl+C)
+4. Stop the server on the laptop (Ctrl+C)
 
-## Problemas comuns
+## Common issues
 
-| Problema | Causa | Solução |
+| Issue | Cause | Solution |
 |---|---|---|
-| "MQTT rejected rc=134" | Token expirado | Refazer pairing |
-| "MQTT rejected rc=135" | Certificado inválido | Usar certificado correto |
-| "install: ok" mas tile não aparece | App list não recarregado | Reiniciar a TV (ciclo de energia real) |
-| WebSocket não conecta | Firewall/antivírus bloqueando | Permitir porta 8765 |
-| Home não retorna para Alvidaa | Watcher desligado ou tile fora da applist | Ver Passo 4; conferir `watcher.enabled` |
-| Home não faz nada depois do ciclo de energia, até abrir o Alvidaa uma vez | Sessão MQTT do servidor ainda reconectando (backoff antigo de até 120 s) | Usar o servidor com `reconnect_delay_set(1, 5)`; conferir no log se veio `state: app …` e depois `watcher: … launched: 'Home'` |
-| Instalação retorna `ENOENT` | Registro ausente e instalador antigo | Atualizar o instalador (cria o arquivo) |
+| "MQTT rejected rc=134" | Token expired | Repeat pairing |
+| "MQTT rejected rc=135" | Invalid certificate | Use the correct certificate |
+| "install: ok" but the tile does not appear | App list was not refreshed | Restart the TV (full power cycle) |
+| WebSocket does not connect | Firewall or antivirus is blocking it | Allow port 8765 |
+| Home does not return to Alvidaa | Watcher is disabled or tile is missing from the app list | See Step 4; check `watcher.enabled` |
+| Home does nothing after a power cycle until Alvidaa is opened once | Server MQTT session is still reconnecting (old backoff up to 120 s) | Use the server with `reconnect_delay_set(1, 5)`; check the log for `state: app …` and then `watcher: … launched: 'Home'` |
+| Installation returns `ENOENT` | Registry entry is missing and installer is outdated | Update the installer (it creates the file) |
 
-## Arquivos relevantes
+## Relevant files
 
-| Local | Propósito |
+| Path | Purpose |
 |---|---|
-| `server/config.json` | Configuração do servidor (serverUrl, watcher) |
-| `server/keys/tokens.json` | Credenciais do pairing (não versionar) |
-| `server/keys/vidaa_cert.pem` | Certificado cliente |
-| `server/keys/vidaa_key.pem` | Chave privada cliente |
-| `launcher/install-alvidaa-home.html` | Página de instalação |
-| `launcher/remove-alvidaa-home.html` | Página de remoção |
+| `server/config.json` | Server configuration (`serverUrl`, watcher) |
+| `server/keys/tokens.json` | Pairing credentials (do not commit) |
+| `server/keys/vidaa_cert.pem` | Client certificate |
+| `server/keys/vidaa_key.pem` | Client private key |
+| `launcher/install-alvidaa-home.html` | Installation page |
+| `launcher/remove-alvidaa-home.html` | Removal page |
 
-## Próximos passos
+## Next steps
 
-Depois que a Lane 1 estiver funcionando:
-- Testar navegação entre apps
-- Confirmar o watcher: pressionar Home no controle deve voltar ao Alvidaa
-  (confirmado em 2026-11-26 e 2026-11-29, inclusive na primeira pressão após o boot)
-- Considerar migrar para 24/7 (rodar como serviço systemd)
-- Investigar o que apagou o registro em 2026-11-25 (sobreviveu a dois boots)
-- Atualizar `docs/models/55A60QUV/V0000.09.60L.Q0623/findings/00-project-progress.md`
+After Lane 1 is working:
+- Test navigation between apps
+- Verify the watcher: pressing Home on the remote should return to Alvidaa
+  (confirmed on 2026-11-26 and 2026-11-29, including the first press after boot)
+- Consider moving to 24/7 operation (run as a systemd service)
+- Investigate what removed the registry entry on 2026-11-25 (it survived two boots)
+- Update `docs/models/55A60QUV/V0000.09.60L.Q0623/findings/00-project-progress.md`

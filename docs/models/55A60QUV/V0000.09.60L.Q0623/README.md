@@ -1,8 +1,9 @@
 # 55A6NV (55A60QUV) / V0000.09.60L.Q0623 — launcher lane verified (MTK9603, BRA/AM)
 
-**Status:** External Alvidaa Home working end-to-end (2026-11-26, re-confirmed
-2026-11-29). Pairing, MQTT control, the Home tile, the Home-button watcher bounce
-and the web Doom tile are verified on this unit. Root lane not tested.
+**Status:** External Alvidaa Home and key-only root SSH verified on the exact
+firmware (2026-11-29). Pairing, MQTT control, the Home tile, the Home-button
+watcher bounce and the web Doom tile are also verified. The SSH daemon is
+currently running on port 2222; it has no boot re-arm hook.
 
 > **Applies to `55A6NV` (platform model `55A60QUV`) on `MTK9603`, VIDAA `U09.60`,
 > firmware `V0000.09.60L.Q0623`.** The same build string was reported as
@@ -60,14 +61,16 @@ and the web Doom tile are verified on this unit. Root lane not tested.
 |---|---|
 | fingerprint and firmware constants | root/exploitation payloads |
 | the launcher chain properties | SSH keys, certificates, tokens |
-| pairing verification | the exact command sequence |
-| launcher lane measurements | native Home implementation |
-| teardown path for launcher | file bridge probing |
+| pairing verification | the exact Lane 1 command sequence |
+| launcher lane measurements and a root SSH reproduction runbook | native Home implementation and boot-persistent SSH |
+| launcher and SSH teardown paths | file bridge probing |
 
-The launcher lane is verified end-to-end. The root lane remains unexplored on this
-unit. Direct browser `fileWrite` is still gated; the FaaS lane is the working write
-primitive. File bridge traversal was not probed. Adding root capability would
-require extensive testing similar to the reference 50A51HUV chain.
+The launcher Lane 1 is verified end-to-end. The Lane 2 root route is now also
+verified: FaaS stages the IPK as uid 314, Superwatch command 82 runs its
+`postinst` as root, and key-only Dropbear accepts the notebook key on port
+2222. See the [Lane 2 findings and agent runbook](findings/06-lane2-root-ssh.md).
+Direct browser `fileWrite` remains gated; this is independent of the working
+package route.
 
 ## Teardown
 
@@ -79,8 +82,10 @@ To undo the external launcher:
 3. Optionally: remove the host's keys from `server/keys/` if they were
    generated for this TV.
 
-The TV itself is unchanged—no root hooks, SSH daemons, or system modifications
-were installed.
+The temporary SSH daemon and its files are under `/APPS/.alvidaa-lane2ssh`;
+no system partition or boot hook was changed. It listens on port 2222 with
+public-key authentication only, and the installed firewall rule permits the
+notebook at `192.168.15.99`. The daemon is not re-armed after a TV reboot.
 
 ## Open items
 
@@ -89,8 +94,8 @@ were installed.
 - Direct page `fileWrite` / "INSTALL AS APP" remains gated at 503; only the FaaS
   lane is verified.
 - File bridge traversal: `HiUtils_createRequest` / `fileRead` beyond the mode base.
-- Root lane: the FaaS fetcher write primitive is verified; the superwatch socket
-  and boot-persistence mechanisms are untested.
+- Root access persistence across a TV reboot is not implemented or tested. See
+  the [Lane 2 runbook](findings/06-lane2-root-ssh.md) before changing that.
 - Native Home (lane 3): component swap in `operationui` app.js.
 - The 2026-11-25 registry disappearance was not explained. The recreated registry
   survived two cold boots (2026-11-26 and 2026-11-29), which makes an ordinary
@@ -101,11 +106,13 @@ were installed.
 - [Launcher architecture](../../../launcher/LANES.md)
 - [Installation guide](../../../launcher/ALVIDAA-HOME-INSTALL.md)
 - [Server migration guide](../../../launcher/ALVIDAA-HOME-SERVER-MIGRATION.md)
-- [Recovery from factory reset](./RECOVERY.md) — como reinstalar a Lane 1 após reset
-- [Lane 1 installation (2026-11-25)](./findings/INSTALL-LANE1.md) — passo a passo da instalação
-- [Registry recovery (2026-11-26)](./findings/02-registry-recovery.md) — registro ausente e correção do instalador
-- [Post-reboot verification (2026-11-26)](./findings/03-post-reboot-verification.md) — applist, Home e Doom
-- [Second power cycle (2026-11-29)](./findings/04-second-power-cycle.md) — tile survives; Home responde na primeira pressão
+- [Recovery from factory reset](./RECOVERY.md) — how to reinstall Lane 1 after a reset
+- [Lane 1 installation (2026-11-25)](./findings/INSTALL-LANE1.md) — step-by-step installation procedure
+- [Registry recovery (2026-11-26)](./findings/02-registry-recovery.md) — missing registry file and installer fix
+- [Post-reboot verification (2026-11-26)](./findings/03-post-reboot-verification.md) — app list, Home, and Doom
+- [Second power cycle (2026-11-29)](./findings/04-second-power-cycle.md) — tile survives; Home responds on the first press
+- [Lane 2 root SSH (2026-11-29)](./findings/06-lane2-root-ssh.md) — obstacles, installation, and `uid=0` verification
+- [Model-specific tests and diagnostics](./tests/README.md) — diagnostic pages, legacy materials, and archived reports
 - [01-firmware-fingerprint.md](./findings/01-firmware-fingerprint.md)
 - [Project progress](./findings/00-project-progress.md)
 - [Tested models inventory](../../../research/TESTED-MODELS.md)

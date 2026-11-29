@@ -15,14 +15,19 @@ claim.
 > input is visible. See
 > [04-second-power-cycle.md](./04-second-power-cycle.md).
 
+> **Update 2026-11-29 — Lane 2:** After reset and reinstalling Lane 1,
+> Superwatch command 82 installed a standard IPK whose `postinst` started
+> key-only ARMv7 Dropbear on port 2222. A real SSH session returned
+> `Uid: 0 0 0 0`. The daemon is not re-armed after reboot. See
+> [06-lane2-root-ssh.md](./06-lane2-root-ssh.md).
+
 > **Update 2026-11-26:** The web-app registry (`/APPS/websdk/Appinfo.json`) had
 > disappeared, which is why reinstalling got harder after a restart. The
 > installer now creates it when missing. After recreating it and doing a real
 > power cycle, the "Home" tile entered the applist (45 → 46 apps), the Home
 > button returns to Alvidaa, and Doom runs. See
 > [02-registry-recovery.md](./02-registry-recovery.md) and
-> [03-post-reboot-verification.md](./03-post-reboot-verification.md). Root lane
-> remains untested.
+> [03-post-reboot-verification.md](./03-post-reboot-verification.md).
 
 ## Project goal
 
@@ -145,17 +150,19 @@ respectively; the SSDP `region` is a numeric vendor code, not the country.
 The official [tested-models inventory](../../../../../docs/research/TESTED-MODELS.md)
 now records the platform firmware `V0000.09.60L.Q0623` and the product/platform
 model names together. Pairing, the external launcher end-to-end, and temporary
-root-shell access are recorded with their limits; other capabilities remain
+key-only root SSH are recorded with their limits; other capabilities remain
 untested.
 
 ## Next steps
 
 1. Keep the working external Home path on the notebook; defer the 24/7 host
    migration until a destination is chosen.
-2. Build date is the remaining unknown inventory field.
-3. The 2026-11-25 registry disappearance still has no explanation; two surviving
+2. Root SSH boot re-arm is not implemented or tested. Keep the current-boot
+   daemon behavior until a separate reversible design is ready.
+3. Build date is the remaining unknown inventory field.
+4. The 2026-11-25 registry disappearance still has no explanation; two surviving
    boots make an ordinary boot-time cleanup less likely.
-4. Use the project [TODO](../../../../../TODO.md) as the canonical list for
+5. Use the project [TODO](../../../../../TODO.md) as the canonical list for
    broader engineering work rather than duplicating it here.
 
 ## Updating this note

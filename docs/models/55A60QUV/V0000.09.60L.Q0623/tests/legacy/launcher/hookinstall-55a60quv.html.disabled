@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>hookinstall-55a60quv</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; color: #ccc; }
+  #out { font: 19px/1.4 Menlo, Consolas, monospace; white-space: pre-wrap;
+         word-break: break-all; padding: 10px; }
+  .ok { color: #8f8; } .err { color: #f88; } .warn { color: #fd6; }
+</style>
+</head>
+<body>
+<div id="out">hookinstall (55A60QUV)…</div>
+<script>
+(function () {
+  "use strict";
+  // INSTALAÇÃO DO HOOK v13 PARA 55A60QUV V0000.09.60L.Q0623
+  // MODIFICAÇÃO: IP do servidor alterado de 192.168.0.85 para 192.168.15.99
+  //
+  // Instala root-hook v13 para /var/local/otaTest.sh
+  // Busca tvtools.tar.gz de http://192.168.15.99:4444/tvtools.tar.gz
+  //
+  // ⚠️  ATENÇÃO: Este hook foi testado em firmware 09.01O.P0813
+  // Seu firmware 09.60L.Q0623 PODE já ter o traversal bloqueado!
+
+  var el = document.getElementById("out");
+  var rep = { started: new Date().toISOString(), backup: {}, write: {} };
+
+  function normMsg(m) {
+    if (m == null) return "";
+    if (typeof m === "string") return m;
+    try { return JSON.stringify(m); } catch (e) { return String(m); }
+  }
+  function hiCall(action, params) {
+    try {
+      if (typeof HiUtils_createRequest === "function") {
+        var r = HiUtils_createRequest(action, params);
+        return r && typeof r === "object" ? { ret: r.ret, msg: normMsg(r.msg) } : { value: String(r) };
+      }
+      if (typeof WebSDK_createFileRequest === "function") {
+        if ((location.hostname || "").indexOf("vidaahub.com") === -1) {
+          return { ret: false, blocked: true, msg: "U6 /file/* requires a vidaahub.com origin" };
+        }
+        var p = {};
+        if (params && typeof params === "object") {
+          for (var k in params) {
+            if (Object.prototype.hasOwnProperty.call(params, k)) p[k] = params[k];
+          }
+          if (typeof p.mode === "number" && p.mode > 3) p.mode = 3;
+        }
+        var raw = WebSDK_createFileRequest(action, JSON.stringify(p));
+        if (raw && typeof raw === "object") return { ret: raw.ret, msg: normMsg(raw.msg) };
+        if (typeof raw === "string") {
+          if (raw.length === 0 || raw === "null" || raw === "false" || raw.indexOf("Error:") === 0) {
+            return { ret: false, msg: raw || "empty response from WebSDK_createFileRequest" };
+          }
+          try {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object" && "ret" in parsed) {
+              return { ret: parsed.ret, msg: normMsg(parsed.msg) };
+            }
+          } catch (e) {}
+          return { ret: true, msg: raw };
+        }
+        return { ret: false, msg: normMsg(raw) };
+      }
+      return { error: "no bridge" };
+    } catch (e) { return { exception: String(e) }; }
+  }
+  function isOk(ret) {
+    if (ret === true) return true;
+    if (typeof ret === "number") return ret !== 0;
+    if (typeof ret === "string") return ret !== "" && ret !== "0";
+    return false;
+  }
+  function line(t, c) {
+    var d = document.createElement("div");
+    d.textContent = t;
+    if (c) d.className = c;
+    el.appendChild(d);
+  }
+
+  var HOOK_PATH = "../var/local/otaTest.sh";
+
+  // HOOK V13 - MODIFICADO PARA IP 192.168.15.99
+  var HOOK_V13 = [
+    "#!/bin/sh",
+    "[ -f /var/local/hook.off ] && exit 0",
+    "# alvidaa root hook v13 — 55A60QUV — installed " + rep.started,
+    "# remove: rm -rf /var/local/otaTest.sh /var/local/tvtools /var/local/roothome",
+    "exec > /var/local/otaTest.log 2>&1",
+    "chmod 644 /var/local/otaTest.log",
+    "[ -f /var/local/tvrc ] && . /var/local/tvrc",
+    "[ -f /var/local/tvfw ] && . /var/local/tvfw",
+    "# alvidaa bridge v12 early start",
+    "(if [ -f /var/local/alvidaa/alvidaa-bridge ]; then",
+    "  n=0",
+    "  while [ $n -lt 60 ]; do",
+    "    pidof alvidaa-bridge > /dev/null 2>&1 || /var/local/alvidaa/alvidaa-bridge -keys /var/local/alvidaa/keys -assets /var/local/alvidaa/launcher -config /var/local/alvidaa/config.json -addr 0.0.0.0:8770 -mqtt 127.0.0.1:36669 >> /var/local/alvidaa/bridge.log 2>&1 &",
+    "    pidof alvidaa-bridge > /dev/null 2>&1 && break",
+    "    sleep 2; n=$((n+1))",
+    "  done",
+    "fi) &",
+    "date",
+    "if [ 1 = 1 ]; then",
+    "  n=0",
+    "  while [ $n -lt 30 ]; do",
+    "    ifconfig 2>/dev/null | grep -q 'inet addr' && break",
+    "    sleep 2; n=$((n+1))",
+    "  done",
+    "  date; echo network wait: $n",
+    "  ok=0",
+    "  for i in 1 2 3 4 5; do",
+    "    exec 3<>/dev/tcp/192.168.15.99/4444 && ok=1 && break  # ← IP ALTERADO AQUI",
+    "    sleep 5",
+    "  done",
+    "  if [ $ok = 1 ]; then",
+    "    cat <&3 > /var/local/tvtools.tar.gz",
+    "    exec 3<&-",
+    "    sync",
+    "    mkdir -p /var/local/tvtools",
+    "    tar xzf /var/local/tvtools.tar.gz -C /var/local/tvtools && echo UNTAR-OK",
+    "    chmod 755 /var/local/tvtools/busybox /var/local/tvtools/dropbear /var/local/tvtools/dropbearkey",
+    "  else",
+    "    echo FETCH-FAILED",
+    "  fi",
+    "else",
+    "  echo tvtools already present — skipping fetch",
+    "fi",
+    "/var/local/tvtools/busybox echo busybox-ok",
+    "mkdir -p /var/local/roothome/.ssh",
+    "echo '" + "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAKLC19p1Uj2t18xmrhWoryFKCEe4X/fjB+hU3sNNcmj alvidaa-tv-root" + "' > /var/local/roothome/authorized_keys",
+    "cp /var/local/roothome/authorized_keys /var/local/roothome/.ssh/authorized_keys",
+    "chown root:root /var/local/roothome/authorized_keys /var/local/roothome/.ssh/authorized_keys",
+    "chmod 600 /var/local/roothome/authorized_keys /var/local/roothome/.ssh/authorized_keys",
+    "chmod 755 /var/local/roothome; chmod 700 /var/local/roothome/.ssh",
+    "[ -f /var/local/tvtools/host_ed25519 ] || /var/local/tvtools/dropbearkey -t ed25519 -f /var/local/tvtools/host_ed25519",
+    "iptables -C INPUT -p tcp --dport 2222 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport 2222 -j ACCEPT",
+    "iptables -C INPUT -p tcp --dport 2323 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport 2323 -j ACCEPT",
+    "iptables -C INPUT -p tcp --dport 8770 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport 8770 -j ACCEPT",
+    "(i=0; while [ $i -lt 12 ]; do sleep 15; iptables -C INPUT -p tcp --dport 2222 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport 2222 -j ACCEPT; iptables -C INPUT -p tcp --dport 2323 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport 2323 -j ACCEPT; iptables -C INPUT -p tcp --dport 8770 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -p tcp --dport 8770 -j ACCEPT; i=$((i+1)); done) &",
+    "echo '--- authorized_keys on disk ---'",
+    "cat /var/local/roothome/authorized_keys",
+    "md5sum /var/local/tvtools/dropbear /var/local/roothome/authorized_keys",
+    "/var/local/tvtools/busybox telnetd -p 2323 -l /bin/sh && echo TELNETD-OK-2323",
+    "kill -9 $(pidof dropbear) 2>/dev/null",
+    "/var/local/tvtools/dropbear -F -E -p 2222 -r /var/local/tvtools/host_ed25519 -D /var/local/roothome -s > /var/local/dropbear.log 2>&1 &",
+    "sleep 1; chmod 644 /var/local/dropbear.log; pgrep -f dropbear > /dev/null && echo DROPBEAR-OK-2222",
+    "(while [ 1 = 1 ]; do sleep 30; [ -f /var/local/hook.off ] && exit 0; pgrep -f 'dropbear -F' > /dev/null || { kill -9 $(pidof dropbear) 2>/dev/null; /var/local/tvtools/dropbear -F -E -p 2222 -r /var/local/tvtools/host_ed25519 -D /var/local/roothome -s >> /var/local/dropbear.log 2>&1 & chmod 644 /var/local/dropbear.log; }; pidof telnetd > /dev/null || /var/local/tvtools/busybox telnetd -p 2323 -l /bin/sh; [ -f /var/local/alvidaa/alvidaa-bridge ] && { pidof alvidaa-bridge > /dev/null || /var/local/alvidaa/alvidaa-bridge -keys /var/local/alvidaa/keys -assets /var/local/alvidaa/launcher -config /var/local/alvidaa/config.json -addr 0.0.0.0:8770 -mqtt 127.0.0.1:36669 >> /var/local/alvidaa/bridge.log 2>&1 & }; done) &",
+    "D=/var/local/rootdumps; mkdir -p $D; chmod 755 $D; chmod 644 $D/* 2>/dev/null",
+    "ps",
+    "iptables -L -n 2>&1 | head -60",
+    "cp /etc/0001-cli-login-aes.pem $D/ 2>/dev/null",
+    "cp /etc/0002-cli-login-sign-public.pem $D/ 2>/dev/null",
+    "cp /usr/local/bin/check_usb_key $D/ 2>/dev/null",
+    "chmod 644 $D/* 2>/dev/null",
+    "if [ -f /var/local/alvidaa/alvidaa-bridge ] && ! pidof alvidaa-bridge > /dev/null 2>&1; then",
+    "  /var/local/alvidaa/alvidaa-bridge \\",
+    "    -keys /var/local/alvidaa/keys \\",
+    "    -assets /var/local/alvidaa/launcher \\",
+    "    -config /var/local/alvidaa/config.json \\",
+    "    -addr 0.0.0.0:8770 \\",
+    "    -mqtt 127.0.0.1:36669 > /var/local/alvidaa/bridge.log 2>&1 &",
+    "fi",
+    "",
+    "echo 'hook v13 done'"
+  ].join("\n") + "\n";
+
+  // 1. back up whatever hook is installed
+  var cur = hiCall("fileRead", { path: HOOK_PATH, mode: 6 });
+  var canWrite = !(cur.error || cur.exception || cur.blocked);
+  if (isOk(cur.ret)) {
+    var b = hiCall("fileWrite", { path: "../var/local/otaTest.v1.bak", mode: 6,
+                                  writedata: cur.msg });
+    rep.backup = { backed_up: isOk(b.ret), bytes: cur.msg.length };
+    line("backup of previous hook: " + (isOk(b.ret) ? "ok" : "FAILED"), isOk(b.ret) ? "ok" : "err");
+    if (!isOk(b.ret)) canWrite = false;
+  } else {
+    rep.backup = { backed_up: false, reason: String(cur.msg || cur.error || cur.exception || "").slice(0, 100) };
+  }
+
+  // 2. install v13
+  if (canWrite) {
+    var w = hiCall("fileWrite", { path: HOOK_PATH, mode: 6, writedata: HOOK_V13 });
+    rep.write = { ok: isOk(w.ret), result: String(w.msg).slice(0, 100) };
+    line("hook v13 write: " + (isOk(w.ret) ? "OK" : "FAILED " + String(w.msg).slice(0, 80)),
+      isOk(w.ret) ? "ok" : "err");
+
+    if (isOk(w.ret)) {
+      var rb = hiCall("fileRead", { path: HOOK_PATH, mode: 6 });
+      rep.write.readback_ok = isOk(rb.ret) && rb.msg.indexOf("v13") !== -1;
+      line("readback: " + rep.write.readback_ok, rep.write.readback_ok ? "ok" : "err");
+    }
+  } else {
+    rep.write = { ok: false, skipped: true, reason: rep.backup.reason || "backup failed" };
+    line("hook v13 write: SKIPPED (" + rep.write.reason + ")", "err");
+  }
+
+  line("== posting ==", "warn");
+  try {
+    var x = new XMLHttpRequest();
+    x.open("POST", "/api/recon", true);
+    x.setRequestHeader("Content-Type", "application/json");
+    x.send(JSON.stringify({ tag: "hookinstall-55a60quv", at: new Date().toISOString(), report: rep }));
+  } catch (e) { /* screen shows it */ }
+  line("== done — REBOOT THE TV ==", "warn");
+  line("⚠️  VERIFIQUE SE O TRAVERSAL FUNCIONA ANTES!", "warn");
+})();
+</script>
+</body>
+</html>

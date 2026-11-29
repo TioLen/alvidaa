@@ -7,7 +7,7 @@
 Before starting, ensure you have:
 - Notebook with Alvidaa server code
 - TV turned on and connected to LAN
-- WiFi MAC address of the TV (Configurações → Rede → Status da rede → MAC Wi-Fi)
+- WiFi MAC address of the TV (Settings → Network → Network Status → Wi-Fi MAC)
 
 ## Step-by-step Procedure
 
@@ -28,8 +28,8 @@ python3 -I server/vidaa_server.py 192.168.15.30 8765
 ```
 
 Where:
-- `192.168.15.30` = IP address da TV (TV_HOST)
-- `8765` = porta do servidor
+- `192.168.15.30` = TV IP address (`TV_HOST`)
+- `8765` = server port
 
 Expected output:
 ```
@@ -41,7 +41,7 @@ launcher at http://<this-host>:8765/  (WS at /ws) — watcher running
 
 1. On the TV, open the **Browser** app
 2. Navigate to: `http://192.168.15.99:8765/install-alvidaa-home.html`
-   - `192.168.15.99` = IP of the notebook (SEREDR_HOST)
+   - `192.168.15.99` = IP of the notebook (SERVER_HOST)
 3. Click **"Add Home"** button
 4. TV should show result with `status: 200`
 
@@ -139,13 +139,13 @@ To remove Alvidaa Home:
 - [x] Home watcher tested (press Home button on remote) — returns to Alvidaa (2026-11-26)
 - [ ] "INSTALL AS APP" status verification pending
 
-## Problemas Conhecidos
+## Known issues
 
-### "INSTALL AS APP" falhando com "client request permission check error, please check appconfig"
+### "INSTALL AS APP" fails with "client request permission check error, please check appconfig"
 
-Este erro é um **identity gate** do firmware que impede a instalação de apps que tentam modificar a configuração do sistema. O Alvidaa Home instala como um tile, mas o processo de instalação como app nativo (substituindo o Home da VIDAA) é bloqueado.
+This error is a firmware **identity gate** that prevents apps from modifying system configuration. Alvidaa Home installs as a tile, but installation as a native app (replacing VIDAA Home) is blocked.
 
-**Solução/Observação:** Use o Alvidaa como um app separado, não como Home nativo. O tile "Home" aponta para a URL do servidor e funciona normalmente.
+**Workaround/Note:** Use Alvidaa as a separate app, not as the native Home app. The "Home" tile points to the server URL and works normally.
 
 ### Watcher failure (resolved 2026-11-26): the registry file was missing
 

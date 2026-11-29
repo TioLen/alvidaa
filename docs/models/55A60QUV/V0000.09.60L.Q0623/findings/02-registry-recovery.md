@@ -6,7 +6,7 @@
 ## What was measured
 
 A read-only FaaS module (the same `basic/fetcher` lane the installer uses)
-was staged through [diag-appinfo-read.html](../../../../../launcher/diag-appinfo-read.html)
+was staged through [diag-appinfo-read.html](../tests/diagnostics/launcher/diag-appinfo-read.html)
 and returned:
 
 | Path | Result |
