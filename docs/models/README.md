@@ -3,19 +3,26 @@
 This directory holds **model- and firmware-specific** root and modding guides.
 A guide is published only for the exact model *and* firmware string it was
 recorded on. Cross-model material lives in `docs/research/`.
+
 - [43A5FE / MTK9602 guide](43A5FE/V0010.09.09A.P0930/README.md)
+- [43E7HQ / MTK9602 guide](43E7HQ/V0000.09.09G.P0930/README.md)
 - [50A51HUV / MTK9602 guide](50A51HUV/09.01O.P0813/README.md)
 - [50A51HUV findings](50A51HUV/09.01O.P0813/FINDINGS.md)
 - [65A70LAVT / MTK9603 guide](65A70LAVT/V0000.09.60A.Q0707/README.md)
 - [65A85QEVS / MTK9618 guide](65A85QEVS/V0000.09.60A.Q0602/README.md)
+- [65UR9S / MTK9655 guide](65UR9S/V0000.09.60V.Q0618/README.md)
+- [75U7KQ / U09.09 guide](75U7KQ/V0000.09.09O.P0930/README.md)
 - [55U65QEVS / MTK9618 guide](55U65QEVS/V0000.09.60A.Q0602/README.md)
 - [55A6NV / MTK9603 guide](55A60QUV/V0000.09.60L.Q0623/README.md)
+- [85U75LEVS / MTK9618 guide](85U75LEVS/V0000.09.61B.Q0704/README.md)
 - [method inventory](../research/EXPLOITS.md)
 - [inventory](../research/inventory.json)
+
 ## Which guide applies to my TV?
 
 Only the one whose **model and firmware both match**. Check the firmware string
 in the TV's system information and compare it character by character.
+
 | Model | Firmware | SoC class | Result | Persistence | Guides |
 |---|---|---|---|---|---|
 | `43A5FE` | `V0010.09.09A.P0930` (VIDAA `U07.51`, SDK 6.1.2) | MediaTek MTK9602 | root via browser path traversal + `otaTest.sh` boot hook; native Node v20; native UI debloat | `rc.local` hook, observed across cold reboots | [README](43A5FE/V0010.09.09A.P0930/README.md) |
@@ -23,6 +30,7 @@ in the TV's system information and compare it character by character.
 | `50C350LS` (Toshiba OEM, `brand=tos`) | `V0000.09.09M.P1124` (VIDAA `U09.09`, SA/Brazil) | MediaTek MTK9602 | root via superwatch FaaS family (same as `09.09O` / `09.09D`); pairing requires `brand=tos`; fetcher is a service | **none automatic**; manual re-arm; not tested across reboot | [README](50C350LS/V0000.09.09M.P1124/README.md) |
 | `HE40E5600FFWTS` | `V0100.01.00A.N0410` | MediaTek MT53xx / MT5863 class, ARMv7 Cortex-A53 | root via browser + loader shadow; key-only Dropbear SSH on 22; PTY | `HamService` wrapper; owner-verified across reboots (2026-11-04) | [README](HE40E5600FFWTS/V0100.01.00A.N0410/README.md) · [EVIDENCE](HE40E5600FFWTS/V0100.01.00A.N0410/EVIDENCE.md) · [MODDING](HE40E5600FFWTS/V0100.01.00A.N0410/MODDING.md) |
 | `100U7Q` (`100U70QEVS`) | `V0000.09.60I.Q0813` (VIDAA `U09.60`, EU_A) | MediaTek MT9655, 32-bit ARM userland | root via `fetcher` write + package `postinst`; key-only root SSH on 8008; PTY | **none automatic**; re-arm with uninstall `83` + install `82` after each reboot | [README](100U7Q/V0000.09.60I.Q0813/README.md) · [EVIDENCE](100U7Q/V0000.09.60I.Q0813/EVIDENCE.md) · [MODDING](100U7Q/V0000.09.60I.Q0813/MODDING.md) |
+| `65U70QEVS` (`65U7QE`) | `V0000.09.60I.Q0804` (VIDAA `U09.60`, EU_A/ESP) | MediaTek MT9655, **aarch64 native** (unlike the 32-bit 100U7Q) | 100U7Q chain confirmed on Q0804; aarch64 static Dropbear on 8008; ALV_BLOCK telemetry chain | **none automatic**; re-arm with uninstall `83` + install `82` | [README](65U70QEVS/V0000.09.60I.Q0804/README.md) |
 | `75UR9S` | `V0000.09.60W.Q0624` (VIDAA `U09.0`, EU — Czech Republic) | MediaTek MT9655, 32-bit ARM userland | same chain as 100U7Q on the `09.60W` build; key-only root SSH on 8008; PTY | **boot-persistent** (verified 2026-11-06): `re_sshd` serviceList autostart service re-arms dropbear via the superwatch trigger at every cold boot | [README](75UR9S/V0000.09.60W.Q0624/README.md) |
 | `43Q60SEVS` (`43E7DS`, serial type `43E7SE`) | `V0000.09.60W.Q0612` (VIDAA `U09.60`, EU_A) | MediaTek MTK9603 | root via the same fetcher write + package `postinst`; no Dropbear on this build | **vendor service manager** (`serviceList.json` entry + two-file service) | [README](43Q60SEVS/V0000.09.60W.Q0612/README.md) |
 | `43A5LE` (internal `43A60LEVS_0002`) | `V0000.09.60A.Q0707` (VIDAA `U09.60`, EU_A/ITA) | MediaTek MTK9603 | launcher only: pairing, page/WS, and home-watcher bounce verified; native `Appinfo.json` self-install blocked at `fileWrite` 503; root not attempted | external server (Lane 1); TV unchanged | [README](43A5LE/V0000.09.60A.Q0707/README.md) |
@@ -36,14 +44,19 @@ in the TV's system information and compare it character by character.
 | `VS1165UD1_0400` (Toshiba / Vestel) | `V0000.06.10S.N1222` (VIDAA `U06.10`, EU_A) | MediaTek MT9602, ARMv7 | MQTT pairing working; alvidaa recon v8 returned empty responses from `WebSDK_createFileRequest`; browser root method unsuccessful; IPK prerequisites inconclusive; root not achieved | Not tested | [README](VS1165UD1_0400/V0000.06.10S.N1222/README.md) |
 | `75U8QTUK` | `V0000.09.60I.Q0813` (VIDAA `U09.60`, UK/GBR) | MediaTek MTK9655, aarch64 kernel | [root achieved](75U8QTUK/V0000.09.60I.Q0813/README.md) — the 100U7Q fetcher → superwatch → IPK postinst chain armed (uid 0, CapEff `000001ffffffffff`), key-only SSH on 8008; native DOM Home installed and owner-verified (findings/07, /09, /10) | **verified** — the `re_sshd` service autostart re-armed SSH after a supervised reboot (uptime 84000 s → up again at uptime 16.39 s), [findings/11](75U8QTUK/V0000.09.60I.Q0813/findings/11-boot-persistence.md) | [README](75U8QTUK/V0000.09.60I.Q0813/README.md) · [EVIDENCE](75U8QTUK/V0000.09.60I.Q0813/EVIDENCE.md) · [MODDING](75U8QTUK/V0000.09.60I.Q0813/MODDING.md) |
 | `32A35HUV` | `V0000.09.01O.P0814` (VIDAA `U09.01`, CAN) | MTK9602 | [root achieved](32A35HUV/V0000.09.01O.P0814/README.md) — the [50A51HUV reference chain](50A51HUV/09.01O.P0813/README.md) replayed unchanged on a second MTK9602 board: bridge traversal open, `fileWrite` of `/var/local/otaTest.sh`, proof hook logged `uid=0` at uptime ~6 s, dropbear 2025.88 key-only on 2222 | **verified** — `/etc/rc.d/rc.local` → `otaTest.sh` boot hook proven after a real power cycle (standby does not re-run `rc.local`) | [README](32A35HUV/V0000.09.01O.P0814/README.md) · [EVIDENCE](32A35HUV/V0000.09.01O.P0814/EVIDENCE.md) · [MODDING](32A35HUV/V0000.09.01O.P0814/MODDING.md) |
-| `55E7QTUK` (internal `55E70QEVS_0002`, serial type `55E7QE`) | `V0000.09.09D.P1001` (VIDAA `U09.09`, UK/GBR) | MediaTek MTK9603, armv7 | **root achieved — boot-persistent** (2026-11-08, owner-authorized): launcher self-install verified; recon v1–v4; pre-root hook lane blocked by enforcing SELinux (first measured `09.09D` divergence); the superwatch chain fired instead — wire `4B-LE length+payload`, install id `53` / uninstall `54`, opkg `mtk9603`; static ARMv7 dropbear 2026.94 (own build; aarch64 ENOEXEC + MULTIUSER flag traps), keys-only `0.0.0.0:8008` with `-D authorized_keys dir`, `Uid 0` `CapEff 000001ffffffffff`; OTA freeze (DoH lane + ota CDN IP) first in the postinst, then adsfw ad block and a dnsmasq device resolver on the same boot-timed postinst | **boot-persistent** (`re_sshd` serviceList autostart, cold-boot verified 2026-11-08 via kernel sysrq; ad block + OTA freeze re-apply every cold boot). 
-Every-boot DNS coverage has a same-day re-arm failure mode — see findings/09 for the states and the no-SSH recovery playbook | [README](55E7QTUK/V0000.09.09D.P1001/README.md) · [EVIDENCE](55E7QTUK/V0000.09.09D.P1001/EVIDENCE.md) · [MODDING](55E7QTUK/V0000.09.09D.P1001/MODDING.md) · [00](55E7QTUK/V0000.09.09D.P1001/findings/00-fingerprint.md) · [05](55E7QTUK/V0000.09.09D.P1001/findings/05-root-ssh.md) · [06](55E7QTUK/V0000.09.09D.P1001/findings/06-boot-persistence.md) · [09](55E7QTUK/V0000.09.09D.P1001/findings/09-device-dns-resolver.md) |
+| `55E7QTUK` (internal `55E70QEVS_0002`, serial type `55E7QE`) | `V0000.09.09D.P1001` (VIDAA `U09.09`, UK/GBR) | MediaTek MTK9603, armv7 | **root achieved — boot-persistent** (2026-11-08, owner-authorized): launcher self-install verified; recon v1–v4; pre-root hook lane blocked by enforcing SELinux (first measured `09.09D` divergence); the superwatch chain fired instead — wire `4B-LE length+payload`, install id `53` / uninstall `54`, opkg `mtk9603`; static ARMv7 dropbear 2026.94 (own build; aarch64 ENOEXEC + MULTIUSER flag traps), keys-only `0.0.0.0:8008` with `-D authorized_keys dir`, `Uid 0` `CapEff 000001ffffffffff`; OTA freeze (DoH lane + ota CDN IP) first in the postinst, then adsfw ad block and a dnsmasq device resolver on the same boot-timed postinst | **boot-persistent** (`re_sshd` serviceList autostart, cold-boot verified 2026-11-08 via kernel sysrq; ad block + OTA freeze re-apply every cold boot). Every-boot DNS coverage has a same-day re-arm failure mode — see findings/09 for the states and the no-SSH recovery playbook | [README](55E7QTUK/V0000.09.09D.P1001/README.md) · [EVIDENCE](55E7QTUK/V0000.09.09D.P1001/EVIDENCE.md) · [MODDING](55E7QTUK/V0000.09.09D.P1001/MODDING.md) · [00](55E7QTUK/V0000.09.09D.P1001/findings/00-fingerprint.md) · [05](55E7QTUK/V0000.09.09D.P1001/findings/05-root-ssh.md) · [06](55E7QTUK/V0000.09.09D.P1001/findings/06-boot-persistence.md) · [09](55E7QTUK/V0000.09.09D.P1001/findings/09-device-dns-resolver.md) |
 | `55U61KEVS` (retail `55U7KQ`) | `V0000.09.62C.Q0924` (VIDAA `U09.62`, EU_A/DEU) | MediaTek MTK9618, aarch64 kernel + armhf userland | root via `fetcher` write + superwatch `83`/`82` + IPK `postinst` (uid 0, `CapEff 0000003fffffffff`); key-only Dropbear on 8008 | **boot-persistent** (`re_sshd` serviceList autostart, verified across a cold boot) | [README](55U61KEVS/V0000.09.62C.Q0924/README.md) · [EVIDENCE](55U61KEVS/V0000.09.62C.Q0924/EVIDENCE.md) · [MODDING](55U61KEVS/V0000.09.62C.Q0924/MODDING.md) |
 | `43A6K` (internal `43A53FEVS_0011`) | `V0000.09.09C.P0930` (VIDAA `U09.09`, EU_A) | DevKit MTK9602, armv7l | root via native file bridge + stock `otaTest.sh` hook; password/key SSH commands and SFTP on 2222; ordinary PTY remains broken | observed across kernel restart and owner Power-on without browser re-arm; separate mains-removal test unconfirmed | [README](43A6K/V0000.09.09C.P0930/README.md) |
+| `43E7HQ` (internal `43A56FEVS`) | `V0000.09.09G.P0930` (VIDAA `U09.09` family, FR) | MediaTek MTK9602, armv7l | root via browser file bridge `../` + stock `otaTest.sh` hook (43A6K chain, SELinux permissive); native lane-3 Home on the generic contract | `rc.local` hook, observed across cold boot and `/bin/reboot` | [README](43E7HQ/V0000.09.09G.P0930/README.md) |
 | `50U7DSE` (internal `50U73SEVS_01`, serial type `50U7SE`) | `V0000.09.62N.Q0923` (VIDAA `U09.62`, EU_A/DEU) | MediaTek MTK9618 (mt16587/mt5879), aarch64 kernel + armhf userland | root via `fetcher` write → superwatch 83/82 → IPK postinst uid 0; key-only static ARM32 Dropbear on 8008; native lane-3 Home (Free My TV 75U8QTUK adapter); browser self-install gated (503 appconfig) | **boot-persistent** (`re_sshd` serviceList autostart, re-arms ~30 s after each of two cold boots; native Home survives reboot byte-identically) | [README](50U7DSE/V0000.09.62N.Q0923/README.md) |
 | `65E86GEVS` (serial type `65E8GE`) | `V0000.09.09O.P0930` (VIDAA `U09.09`, EM_B) | MediaTek MTK9618 (`mt5879`), aarch64 kernel + armhf userland | **root achieved** (2026-10-24): superwatch **command 55 `RunIpkRestoreCommand`** — the restore path composes a shell command from the pkg name **unquoted** (`$(...)` evaluated by root `/bin/sh`); a different command id and an *injection* (not postinst-policy) subclass vs the install-id chains (83/82, 53/54); file bridge open both ways (no 503); launcher Home = `tv.vidaa.app.operationui` (AppId `launcher`), pairing/native Home untested | writable-service boot hook (payload withheld); vendor defect remains after our cleanup | [README](65E86GEVS/V0000.09.09O.P0930/README.md) · [01](65E86GEVS/V0000.09.09O.P0930/findings/01-superwatch-restore-injection.md) · [02](65E86GEVS/V0000.09.09O.P0930/findings/02-permission-gate-bypass.md) · [03](65E86GEVS/V0000.09.09O.P0930/findings/03-operationui-launcher.md) |
+| `75U7KQ` (internal `75U63KAVS`, serial type `75U6KX`) | `V0000.09.09O.P0930` (VIDAA `U09.09`, EU_A/CZE) | MediaTek MTK9618, operation-ui **CHB** | **owner session (2026-11-25/26):** `tools/u7q` fetcher → superwatch **53/54** → IPK postinst; key-only Dropbear on 8008; lane-3 **`free-my-tv-09o`** (`getCurrentShowApps`, not `getAppList`) | **boot-persistent** (`re_sshd` + cold-boot SSH verified); matrix row [`V0000.09.09O.P0930`](../research/inventory.json) (`gh:aleskxyz`) | [README](75U7KQ/V0000.09.09O.P0930/README.md) |
 | `55U65QEVS` (retail `55U7QTUK`, serial type `55U6QE`) | `V0000.09.60A.Q0602` (VIDAA `U09.60`, EU_A/GBR) | MediaTek MTK9618, aarch64 kernel / 32-bit ARM userland | root via fetcher → superwatch 83/82 → IPK postinst uid 0; static armv7 dropbear on `:2222` (key-only), Node shell on `:8008` | `BaseService` serviceList autostart, re-arms the install at every boot; observed across a power cycle | [README](55U65QEVS/V0000.09.60A.Q0602/README.md) |
 | `65A85QEVS` (internal `65A8QE`) | `V0000.09.60A.Q0602` (VIDAA `U09.60`, EU_A/CZE) | MediaTek MTK9618, aarch64 kernel / 32-bit ARM userland | root via fetcher → superwatch 83/82 → IPK postinst uid 0; root shell is the vendor Node runtime on `:8008` (no cross-compiled binary, busybox has no `nc`) | PFM lane (`DebugPowerup` + `pfmParse/PFMCheck`, eval'd as uid 0) with self-replant after the vendor wipe; cold boot pending | [README](65A85QEVS/V0000.09.60A.Q0602/README.md) · [FINDINGS](65A85QEVS/V0000.09.60A.Q0602/FINDINGS.md) |
+| `100U7SAU` (`100U7QE`) | `V02.09.50U.Q0311` (OperationUI `9.05.00`, AU) | MediaTek MT9655, aarch64 kernel + aarch64 userland | pairing, lane 2 (retired), lane 3 native Home (75U8QTUK adapter), and boot-persistent key-only root SSH on 8009 via fetcher → superwatch → opkg postinst | **boot-persistent** (`re_sshd` BaseService + `serviceList.json` autoStart, verified across two cold boots) | [README](100U7SAU/V02.09.50U.Q0311/README.md) |
+| `85U7SE` (UR8S) | `V0000.09.62M.Q0921` (VIDAA `U09.62`, AU) | MediaTek MTK9655 (`MT5896`, aarch64 kernel + arm32 userland) | root via fetcher write → superwatch → IPK `postinst` (uid 0, full CapEff); aarch64 static Dropbear key-only on 8008 + SFTP; OTA uid-304 block | **boot-persistent** (`re_sshd` serviceList autostart, verified across cold reboot) | [README](85U7SE/V0000.09.62M.Q0921/README.md) · [EVIDENCE](85U7SE/V0000.09.62M.Q0921/EVIDENCE.md) · [MODDING](85U7SE/V0000.09.62M.Q0921/MODDING.md) |
+| `65UR9S` (UR9S family, sibling of the `75UR9S`) | `V0000.09.60V.Q0618` (VIDAA `U09.60`, region not read) | MediaTek MTK9655, 32-bit ARM userland | root via fetcher FaaS write → superwatch `83`/`82` → IPK `postinst` uid 0; root shell is the vendor Node runtime on `:8008` (no sshd, no dropbear, no nc/wget/curl, busybox without an `nc` applet) | **boot-persistent** (`re_sshd` serviceList autostart, verified 2026-11-22 across a real reboot — channel armed ~31 s after boot, no browser and no operator action) | [README](65UR9S/V0000.09.60V.Q0618/README.md) · [01](65UR9S/V0000.09.60V.Q0618/findings/01-recon.md) · [02](65UR9S/V0000.09.60V.Q0618/findings/02-install-chain.md) · [03](65UR9S/V0000.09.60V.Q0618/findings/03-root-and-persistence.md) |
+| `85U75LEVS` (serial type `85U7LE`) | `V0000.09.61B.Q0704` (VIDAA `U09.61`, `EU_B`/RUS) | MediaTek MTK9618, aarch64 kernel (`5.4.302`) + 32-bit ARM userland | root via `basic/fetcher` write → superwatch `83`/`82` → IPK `postinst` (uid 0, `CapEff 0000003fffffffff`); patched static ARMv7 Dropbear 2022.83 key-only on `:22` with PTY; verified boot green | **boot-persistent** (`re_sshd` serviceList autostart, verified 2026-11-27 across `/sbin/reboot` — SSH back ~45–50 s after boot, no browser) | [README](85U75LEVS/V0000.09.61B.Q0704/README.md) |
 
 New guides start from [_TEMPLATE.md](_TEMPLATE.md), which carries the
 fingerprint, the evidence labels and the required *What this guide includes
@@ -54,12 +67,14 @@ is generated from `inventory.json` and wins if the two disagree. `scripts/check.
 fails if a guide exists here without a row.
 
 These chains are **different and not interchangeable**:
+
 | | 50A51HUV | HE40 | 100U7Q |
 |---|---|---|---|
 | Entry point | browser file bridge `../` | browser runs as root; file-API whitelist bypass | app-context FaaS write + privileged package socket |
 | Root execution | `rc.local` `otaTest.sh` hook | shadow library `DT_INIT` in the browser | IPK `postinst` via the root package daemon |
 | Boot persistence | `rc.local` hook, observed across boot | `HamService` wrapper (owner-verified) | none; manual re-arm |
 | Recovery | remove the hook + reboot | `rollback.sh` + reboot | uninstall `83` + operator cleanup |
+
 The 50A51HUV entry is the original MTK9602 record; it shares no steps with the
 other two. Do not apply one model's paths to another.
 
@@ -67,13 +82,16 @@ other two. Do not apply one model's paths to another.
 same `postinst`, same 8008 daemon. Only the FaaS package that hosts `fetch`
 differs (`tv.vidaa.jsservice.basic` instead of `...system`). Read the 100U7Q
 guide first, then the [75UR9S deltas](75UR9S/V0000.09.60W.Q0624/README.md).
+
 **43Q60SEVS is the same entry point again** (fetcher write → `/function` exec →
 superwatch install), on MTK9603. What differs is the exit: this build ships no
 Dropbear, so persistence comes from the vendor's own service manager instead of
 a shipped daemon. See the [43Q60SEVS guide](43Q60SEVS/V0000.09.60W.Q0612/README.md).
+
 ## How to read the labels
 
 Every guide uses the same vocabulary:
+
 | Label | Meaning |
 |---|---|
 | **CONFIRMED live (recorded)** | the author's record reports a device observation, usually with output or an artifact. A record claim, not an independent re-test. |
@@ -82,13 +100,16 @@ Every guide uses the same vocabulary:
 | **documented code** | quoted device source/configuration or a build recipe. |
 | **UNVERIFIED** | not tested, or explicitly open. Never a recipe. |
 | **DEAD END** | tried and rejected; listed so nobody repeats it. |
+
 The HE40 and 100U7Q pages carry an EVIDENCE.md claim matrix with a `file:line`
 basis and short quotes; the 50A51HUV record uses FINDINGS.md as its lab-notebook
 index. The README page carries the procedure. The MODDING page carries the
 system layout and the modding surface, with its own verified/unverified table.
+
 ## Ground rules
 
 These guides are for **hardware you own**, on your own LAN.
+
 - **No flashing, no `.pkg`, no UART, no case opening** is the design property of
   these chains. Read-only partitions stay untouched; verified boot stays green.
 - **No vendor binaries and no keys are shipped.** Payloads and SSH binaries are
@@ -102,11 +123,14 @@ These guides are for **hardware you own**, on your own LAN.
   access on your LAN.
 - **A failed observation applies to one route and one device.** It is not proof
   that a firmware is safe in general.
+
 See [SECURITY.md](../../SECURITY.md) for the disclosure stance and
 [AGENTS.md](../../AGENTS.md) if an AI session is doing the work.
+
 ## Tools
 
 The scripts referenced by the guides live under [tools/](../../tools/):
+
 | Tree | Contents |
 |---|---|
 | [tools/he40/](../../tools/he40/) | USB prep, recon server/page, payload and Dropbear builds, TV-side deploy/verify/rollback, templates |
@@ -114,8 +138,10 @@ The scripts referenced by the guides live under [tools/](../../tools/):
 | [tools/fw/](../../tools/fw/) | firmware inventory/map/OTA tooling (not used by the device chains) |
 | [tools/tvshell.py](../../tools/tvshell.py) | generic SSH wrapper |
 | [tools/deploy-overlay.sh](../../tools/deploy-overlay.sh) | launcher deployment helper |
+
 `tools/*/bin` and `tools/*/tools/pub` are **drop points**, not binary
 distributions. Build or supply your own.
+
 ## Contributing a model
 
 Add the model to [inventory.json](../research/inventory.json) first, then report

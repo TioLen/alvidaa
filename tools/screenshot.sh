@@ -32,10 +32,11 @@ NAME="alvidaa-shot.jpg"
 SSH="ssh -p 2222 -i $KEY -o BatchMode=yes -o StrictHostKeyChecking=no \
      -o UserKnownHostsFile=/dev/null root@$TV"
 
-# capture (async via sysctrlservice RPC — poll for the file). The HAL takes
-# several seconds and occasionally longer; a fixed 3s wait produced a silent
-# "No such file" on a healthy TV (2026-11-10), so poll for up to 20s.
-$SSH "/usr/local/bin/screenshot /tmp $NAME >/dev/null 2>&1; \
+# capture (async via sysctrlservice RPC — poll for the file). Remove any stale
+# capture first so an earlier frame never short-circuits the poll loop. The HAL
+# takes several seconds and occasionally longer; a fixed 3s wait produced a
+# silent "No such file" on a healthy TV (2026-11-10), so poll for up to 20s.
+$SSH "rm -f /tmp/$NAME; /usr/local/bin/screenshot /tmp $NAME >/dev/null 2>&1; \
       n=0; while [ \$n -lt 100 ] && [ ! -s /tmp/$NAME ]; do sleep 0.2; n=\$((n+1)); done; \
       ls -la /tmp/$NAME" \
   || { echo "no frame after 20 s" >&2; exit 1; }

@@ -73,6 +73,27 @@
     }
 
     function p2(n) { return (n < 10 ? "0" : "") + n; }
+    // The engine this Home runs in carries no time zone database: its offset is
+    // the zone's standard offset all year, so a bare new Date() reads an hour
+    // slow whenever daylight saving is in force. The vendor SDK knows the TV's
+    // real local time: datetime.getLocalDate() returns it in the UTC fields of
+    // a Date (the stock screen saver formats it from there). Rebuild a Date
+    // whose ordinary getters read that wall time, so the clock, the date line
+    // and the idle drift need no other change. Anything unexpected falls back
+    // to the engine's own time, which is what this Home showed before.
+    function localNow() {
+      var engine = new Date();
+      try {
+        var datetime = sdk && sdk.datetime;
+        var local = datetime && typeof datetime.getLocalDate === "function"
+          ? datetime.getLocalDate(engine) : null;
+        if (local && typeof local.getUTCHours === "function" && !isNaN(local.getTime())) {
+          return new Date(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(),
+            local.getUTCHours(), local.getUTCMinutes(), local.getUTCSeconds(), local.getUTCMilliseconds());
+        }
+      } catch (error) { /* keep the engine's time */ }
+      return engine;
+    }
     function hue(value) {
       var h = 0, str = String(value || "");
       for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
@@ -217,11 +238,11 @@
           overlay: false, overlayIndex: 0,
           settings: false, settingsPage: "root", settingsIndex: 0,
           nameDraft: "", nameIndex: 0, nameSourceId: null,
-          now: new Date(), width: (root && root.innerWidth) || 1920,
+          now: localNow(), width: (root && root.innerWidth) || 1920,
           toast: "", toastUntil: 0,
           idle: false, idleAt: 0, idleFade: 1,
           tintColour: "", tintOpacity: 0,
-          autoSwitchId: null, autoSwitchName: "", autoSwitchAt: 0,
+          autoSwitchId: null, autoSwitchName: "", autoSwitchAt: 0, autoSwitchMode: "",
           activeArt: "", activeArtId: null,
           outgoingArt: "", outgoingArtId: null,
           artIncomingOpacity: 1,
@@ -229,12 +250,19 @@
           prefs: {
             hiddenApps: [], onlyApps: [], hiddenInputs: [], inputOrder: [],
             customNames: {}, lastUsed: null,
-            autoSwitch: false, recentOrder: true, recent: {}, favorites: [],
+            autoSwitch: false, bootInput: "", recentOrder: true, recent: {}, favorites: [],
             idleMinutes: 0, clock12h: false, wallpaper: "fjord", groups: []
           }
         };
       },
-      mounted: function () { this.start(); },
+      mounted: function () {
+        var vm = this;
+        if (sdk && sdk.message && typeof sdk.message.on === "function") {
+          this._onStrResuming = function () { vm._bootSwitchPending = true; };
+          sdk.message.on("o2n://sdk/str-resuming", this._onStrResuming);
+        }
+        this.start();
+      },
       activated: function () {
         this.readPrefs();
         var wasRunning = this._running;
@@ -245,7 +273,13 @@
         }
       },
       deactivated: function () { this.stop(); },
-      beforeDestroy: function () { this.stop(); },
+      beforeDestroy: function () {
+        if (this._onStrResuming && sdk && sdk.message && typeof sdk.message.off === "function") {
+          sdk.message.off("o2n://sdk/str-resuming", this._onStrResuming);
+          this._onStrResuming = null;
+        }
+        this.stop();
+      },
       watch: {
         "$route": function () {
           this.routeFocus();
@@ -258,6 +292,9 @@
       methods: {
         readPrefs: function () {
           var savedWall = readPref("alvidaa_wallpaper", "fjord");
+          var savedBoot = readPref("alvidaa_boot_input", "");
+          var bootInput = (savedBoot === false || savedBoot === null || savedBoot === undefined) ?
+            "" : String(savedBoot).trim();
           this.prefs = {
             hiddenApps: readPref("alvidaa_hidden_apps", []),
             onlyApps: readPref("alvidaa_only_apps", []),
@@ -266,6 +303,7 @@
             customNames: readPref("alvidaa_custom_names", {}),
             lastUsed: readPref("alvidaa_last_used", null),
             autoSwitch: isTruthy(readPref("alvidaa_auto_switch", false)),
+            bootInput: bootInput,
             recentOrder: isTruthy(readPref("alvidaa_recent_order", true)),
             recent: readPref("alvidaa_recent", {}),
             favorites: readPref("alvidaa_favorites", []),
@@ -362,10 +400,15 @@
           this.readPrefs();
           if (this._running) return;
           this._running = true;
+          if (!this._bootSwitchInitialized) {
+            this._bootSwitchInitialized = true;
+            this._bootSwitchPending = true;
+          }
           var vm = this;
           this._platform = root.AlvidaaNativePlatform(sdk, function (data) {
             var firstPayload = !vm._payloadReceived;
             vm._payloadReceived = true;
+            if (data && data.resuming) vm._bootSwitchPending = true;
             // The native adapter can first emit an empty list while retrying.
             // Keep saved favorite slots until apps load or retries finish.
             vm._appsResolved = (Array.isArray(data.apps) && data.apps.length > 0) || !data.retrying;
@@ -385,22 +428,44 @@
             }
             vm.clamp();
             vm.syncArt();
-            if (firstPayload && vm.prefs && vm.prefs.autoSwitch) {
-              var liveSources = vm.sources.filter(signalOf);
-              if (liveSources.length === 1) {
-                vm.startAutoSwitch(liveSources[0]);
+            var rawSources = Array.isArray(data.sources) ? data.sources : [];
+            var sourcesReady = rawSources.length > 0 || !data.retrying;
+            if (vm._bootSwitchPending && sourcesReady) {
+              vm._bootSwitchPending = false;
+              var pinnedBoot = vm.resolveBootInput(rawSources);
+              if (pinnedBoot) {
+                for (var bi = 0; bi < vm.sources.length; bi++) {
+                  if (vm.sources[bi].sourceId === pinnedBoot.sourceId) {
+                    vm.dock = bi;
+                    vm.syncArt();
+                    break;
+                  }
+                }
+                vm.startAutoSwitch(pinnedBoot, "boot");
+              } else if (vm.prefs && vm.prefs.autoSwitch) {
+                var liveSources = vm.sources.filter(signalOf);
+                if (liveSources.length === 1) {
+                  vm.startAutoSwitch(liveSources[0], "live");
+                }
               }
             } else if (!firstPayload && vm.autoSwitchAt) {
-              var live = vm.sources.filter(signalOf);
-              if (live.length !== 1 || live[0].sourceId !== vm.autoSwitchId) {
-                vm.cancelAutoSwitch();
+              if (vm.autoSwitchMode === "boot") {
+                var stillPresent = rawSources.some(function (src) {
+                  return src && src.sourceId === vm.autoSwitchId;
+                });
+                if (!stillPresent) vm.cancelAutoSwitch();
+              } else {
+                var live = vm.sources.filter(signalOf);
+                if (live.length !== 1 || live[0].sourceId !== vm.autoSwitchId) {
+                  vm.cancelAutoSwitch();
+                }
               }
             }
           });
           this._platform.start();
           this._refreshTick = 0;
           this._clock = setInterval(function () {
-            vm.now = new Date();
+            vm.now = localNow();
             var nowMs = Date.now();
             if (vm.idleAt && !vm.idle && nowMs >= vm.idleAt) {
               vm.enterIdle();
@@ -462,6 +527,7 @@
           this.autoSwitchAt = 0;
           this.autoSwitchId = null;
           this.autoSwitchName = "";
+          this.autoSwitchMode = "";
           this.idle = false;
           this.idleFade = 1;
           this.idleAt = 0;
@@ -489,6 +555,11 @@
           this.armIdle();
         },
         smartIndex: function () {
+          if (this.prefs && this.prefs.bootInput) {
+            for (var b = 0; b < this.sources.length; b++) {
+              if (this.isBootInput(this.sources[b])) return b;
+            }
+          }
           for (var i = 0; i < this.sources.length; i++) {
             if (signalOf(this.sources[i])) return i;
           }
@@ -851,16 +922,64 @@
             this.artIncomingOpacity = 1;
           }
         },
-        startAutoSwitch: function (input) {
+        isBootInput: function (input) {
+          var target = this.prefs && this.prefs.bootInput;
+          if (!target || !input || input.sourceId == null) return false;
+          return String(input.sourceId).trim().toLowerCase() === String(target).trim().toLowerCase();
+        },
+        resolveBootInput: function (sources) {
+          var target = this.prefs && this.prefs.bootInput;
+          if (!target) return null;
+          var list = sources || this.allInputs();
+          var needle = String(target).trim().toLowerCase();
+          for (var i = 0; i < list.length; i++) {
+            var src = list[i];
+            if (src && src.sourceId != null &&
+                String(src.sourceId).trim().toLowerCase() === needle) {
+              return src;
+            }
+          }
+          return null;
+        },
+        bootInputLabel: function () {
+          var target = this.prefs && this.prefs.bootInput;
+          if (!target) return "off";
+          var match = this.resolveBootInput();
+          return match ? this.cleanDisplayName(this.sourceName(match)) : String(target);
+        },
+        cycleBootInput: function (dir) {
+          var all = this.allInputs();
+          var choices = [""];
+          for (var i = 0; i < all.length; i++) {
+            if (all[i] && all[i].sourceId != null) choices.push(String(all[i].sourceId));
+          }
+          var cur = (this.prefs && this.prefs.bootInput) || "";
+          var curLower = cur.trim().toLowerCase();
+          var at = 0;
+          for (var j = 0; j < choices.length; j++) {
+            if (choices[j].trim().toLowerCase() === curLower) { at = j; break; }
+          }
+          var next = choices[(at + (dir < 0 ? choices.length - 1 : 1)) % choices.length];
+          writePref("alvidaa_boot_input", next);
+          this.readPrefs();
+        },
+        startAutoSwitch: function (input, mode) {
           if (!input || input.sourceId == null) return;
+          if (this._autoSwitchTimer) {
+            clearTimeout(this._autoSwitchTimer);
+            this._autoSwitchTimer = null;
+          }
+          var kind = mode || "live";
+          var delayMs = kind === "boot" ? 3000 : 3500;
+          this.autoSwitchMode = kind;
           this.autoSwitchId = input.sourceId;
-          this.autoSwitchName = this.sourceName(input);
-          this.autoSwitchAt = Date.now() + 3500;
+          this.autoSwitchName = this.cleanDisplayName(this.sourceName(input));
+          this.autoSwitchAt = Date.now() + delayMs;
           var vm = this;
           if (typeof setTimeout === "function") {
             this._autoSwitchTimer = setTimeout(function () {
               vm.triggerAutoSwitch();
-            }, 3500);
+            }, delayMs);
           }
         },
         triggerAutoSwitch: function () {
@@ -869,6 +988,7 @@
           this.autoSwitchAt = 0;
           this.autoSwitchId = null;
           this.autoSwitchName = "";
+          this.autoSwitchMode = "";
           if (this._autoSwitchTimer) {
             clearTimeout(this._autoSwitchTimer);
             this._autoSwitchTimer = null;
@@ -881,6 +1001,7 @@
             this.autoSwitchAt = 0;
             this.autoSwitchId = null;
             this.autoSwitchName = "";
+            this.autoSwitchMode = "";
             if (this._autoSwitchTimer) {
               clearTimeout(this._autoSwitchTimer);
               this._autoSwitchTimer = null;
@@ -1054,15 +1175,19 @@
             this.allInputs().forEach(function (input) {
               if (!input || input.sourceId == null) return;
               var visible = vm.inputVisible(input);
+              var isBoot = vm.isBootInput(input);
               var custom = vm.prefs && vm.prefs.customNames &&
                 text(vm.prefs.customNames[String(input.sourceId)]);
               rows.push({
                 kind: "input", input: input,
                 label: vm.sourceName(input),
-                value: !visible ? "hidden" : (custom ? "custom" : ""),
-                sub: String(input.sourceId) + (!visible && custom ? " \u00b7 custom" : ""),
+                value: !visible ? "hidden" : (custom ? "custom" : (isBoot ? "boot" : "")),
+                sub: String(input.sourceId) +
+                  (!visible && custom ? " \u00b7 custom" : "") +
+                  (isBoot ? " \u00b7 boot default" : ""),
                 speak: vm.sourceName(input) +
                   (custom ? ", custom name" : "") +
+                  (isBoot ? ", boot default" : "") +
                   (!visible ? ", hidden" : "")
               });
               if (custom) {
@@ -1119,7 +1244,7 @@
           });
           rows.push({
             kind: "autoswitch", label: "Auto-switch on boot",
-            sub: "jumps straight to the sole live input",
+            sub: this.prefs.bootInput ? "overridden by Default boot input" : "jumps straight to the sole live input",
             value: this.prefs.autoSwitch ? "on" : "off",
             speak: "Auto-switch on boot, " + (this.prefs.autoSwitch ? "on" : "off")
           });
@@ -1143,6 +1268,12 @@
               speak: "Only-list active, overrides hidden apps"
             });
           }
+          rows.push({
+            kind: "boot-input", label: "Default boot input",
+            sub: "always launches this port on boot/wake (3s)",
+            value: this.bootInputLabel(),
+            speak: "Default boot input, " + this.bootInputLabel()
+          });
           rows.push({
             kind: "idle", label: "Idle screen",
             sub: "ambient drifting clock after inactivity",
@@ -1340,6 +1471,7 @@
           var row = this.settingsRows()[this.settingsIndex];
           if (!row) return;
           if (row.kind === "autoswitch") this.toggleAutoSwitch();
+          else if (row.kind === "boot-input") this.cycleBootInput(1);
           else if (row.kind === "recent") this.toggleRecentOrder();
           else if (row.kind === "clock12h") this.toggleClock12h();
           else if (row.kind === "wallpaper") this.cycleWallpaper(1);
@@ -1357,6 +1489,7 @@
           var row = this.settingsRows()[this.settingsIndex];
           if (!row) return;
           if (row.kind === "autoswitch") this.toggleAutoSwitch();
+          else if (row.kind === "boot-input") this.cycleBootInput(dir);
           else if (row.kind === "recent") this.toggleRecentOrder();
           else if (row.kind === "clock12h") this.toggleClock12h();
           else if (row.kind === "wallpaper") this.cycleWallpaper(dir);
@@ -1861,7 +1994,7 @@
         }
 
         // Inline keycap + action cue rendered below hero titles in View 1 & View 2.
-        function okCue(x, y, dotColor, statusText, statusColor, portTag, actionVerb) {
+        function okCue(x, y, dotColor, statusText, statusColor, portTag, actionVerb, bootTag) {
           var parts = [];
           if (dotColor) {
             parts.push(h("span", { style: {
@@ -1886,6 +2019,20 @@
               color: "rgba(148,163,184,0.72)", fontSize: s(20), fontWeight: "500",
               letterSpacing: s(0.5)
             } }, [portTag]));
+          }
+          if (bootTag) {
+            parts.push(h("span", { style: {
+              display: "inline-block", verticalAlign: "middle",
+              color: "rgba(148,163,184,0.45)", marginLeft: s(14), marginRight: s(14)
+            } }, ["\u00b7"]));
+            parts.push(h("span", { style: {
+              display: "inline-block", verticalAlign: "middle",
+              padding: s(1) + " " + s(10), borderRadius: s(8),
+              backgroundColor: "rgba(56,189,248,0.14)",
+              border: "1px solid rgba(56,189,248,0.34)",
+              color: "#7dd3fc", fontSize: s(15), lineHeight: s(20),
+              fontWeight: "600", letterSpacing: s(0.6)
+            } }, [bootTag]));
           }
           if (actionVerb) {
             parts.push(h("span", { style: {
@@ -1986,6 +2133,7 @@
             var portLabel = text(focus.name);
             var showPort = portLabel && portLabel.toLowerCase() !== heroTitle.toLowerCase() ? portLabel : "";
             var verb = /tv|channel|antenna|tuner/i.test(heroTitle) ? "to watch" : "to switch";
+            var focusIsBoot = this.isBootInput(focus);
             nodes.push(h("div", { style: box(112, 488, 1560, 96, {
               fontSize: 84, lineHeight: 92, fontWeight: "600",
               letterSpacing: s(-2),
@@ -1995,7 +2143,7 @@
             nodes.push(okCue(114, 594, live ? "#10b981" : "#64748b",
               live ? "connected" : "no signal",
               live ? "#34d399" : "#8392ab",
-              showPort, verb));
+              showPort, verb, focusIsBoot ? "boot default" : ""));
           }
         }
 
@@ -2049,6 +2197,7 @@
           var input = dock[i];
           var focused = this.zone === "dock" && this.dock === i;
           var liveInput = signalOf(input);
+          var isBoot = this.isBootInput(input);
           var x = 112 + (i - start) * (DOCK_SIZE + DOCK_GAP);
           var fullName = this.sourceName(input);
           var displayName = this.cleanDisplayName(fullName);
@@ -2060,17 +2209,43 @@
               backgroundImage: "radial-gradient(circle at 50% 48%, rgba(255,255,255,0.12), rgba(255,255,255,0) 70%)"
             }) }));
           }
-          // Ultra-minimal top-left status dot (quiet emerald glow when live, subtle dim dot on standby).
+          // Ultra-minimal top-left status dot (quiet emerald glow when live, sky BOOT when pinned).
           if (liveInput) {
             tile.push(h("div", { style: box(20, 19, 8, 8, {
               borderRadius: 4, backgroundColor: "#10b981",
               boxShadow: "0 0 10px rgba(16,185,129,0.8)"
             }) }));
-            tile.push(h("div", { style: box(34, 14, 56, 18, {
+            tile.push(h("div", { style: box(34, 14, 46, 18, {
               fontSize: 12, lineHeight: 18, fontWeight: "700",
               letterSpacing: s(1.4),
               color: focused ? "#6ee7b7" : "#34d399"
             }) }, ["LIVE"]));
+            if (isBoot) {
+              tile.push(h("div", {
+                attrs: { "data-boot-badge": "true" },
+                style: box(82, 13, 52, 20, {
+                  borderRadius: 10,
+                  backgroundColor: "rgba(56,189,248,0.16)",
+                  border: "1px solid rgba(56,189,248,0.38)",
+                  fontSize: 11, lineHeight: 18, textAlign: "center",
+                  fontWeight: "700", letterSpacing: s(1),
+                  color: focused ? "#bae6fd" : "#7dd3fc"
+                })
+              }, ["BOOT"]));
+            }
+          } else if (isBoot) {
+            tile.push(h("div", { style: box(20, 19, 8, 8, {
+              borderRadius: 4, backgroundColor: "#38bdf8",
+              boxShadow: "0 0 10px rgba(56,189,248,0.7)"
+            }) }));
+            tile.push(h("div", {
+              attrs: { "data-boot-badge": "true" },
+              style: box(34, 14, 52, 18, {
+                fontSize: 12, lineHeight: 18, fontWeight: "700",
+                letterSpacing: s(1.4),
+                color: focused ? "#bae6fd" : "#7dd3fc"
+              })
+            }, ["BOOT"]));
           } else {
             tile.push(h("div", { style: box(20, 20, 6, 6, {
               borderRadius: 3, backgroundColor: focused ? "rgba(148,163,184,0.52)" : "rgba(148,163,184,0.22)"
@@ -2121,11 +2296,19 @@
             whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             color: focused ? "#ffffff" : "#a5b4cc"
           }) }, [displayName]));
+          if (focused) {
+            tile.push(h("div", { style: box(28, DOCK_HEIGHT - 9, 44, 3, {
+              borderRadius: 2,
+              backgroundColor: liveInput ? "#34d399" : (isBoot ? "#38bdf8" : "rgba(255,255,255,0.52)")
+            }) }));
+          }
+          var tileAttrs = {
+            role: "button", "data-dock-tile": "true",
+            "aria-label": fullName, tabindex: focused ? "0" : "-1"
+          };
+          if (isBoot) tileAttrs["data-boot-input"] = "true";
           nodes.push(h("div", {
-            attrs: {
-              role: "button", "data-dock-tile": "true",
-              "aria-label": fullName, tabindex: focused ? "0" : "-1"
-            },
+            attrs: tileAttrs,
             style: cardStyle(x, 714, focused),
             on: { click: function (index) {
               return function () { vm.zone = "dock"; vm.dock = index; vm.activate(); };
@@ -2133,20 +2316,47 @@
           }, tile));
         }
 
+        // Subtle horizontal page edge chevrons when more inputs sit off-screen.
+        if (start > 0) {
+          nodes.push(h("div", { style: box(40, 814, 44, 48, {
+            fontSize: 40, lineHeight: 48, textAlign: "center", fontWeight: "300",
+            color: "rgba(203,213,225,0.45)", pointerEvents: "none"
+          }) }, ["\u2039"]));
+        }
+        if (end < dock.length) {
+          nodes.push(h("div", { style: box(1836, 814, 44, 48, {
+            fontSize: 40, lineHeight: 48, textAlign: "center", fontWeight: "300",
+            color: "rgba(203,213,225,0.45)", pointerEvents: "none"
+          }) }, ["\u203a"]));
+        }
+
         // Whisper-quiet bottom cue that pressing Down opens Favorites, Apps & Settings.
-        nodes.push(h("div", { style: box(0, 1014, 1920, 24, {
-          textAlign: "center", fontSize: 15, lineHeight: 24, fontWeight: "500",
-          letterSpacing: s(1.4), color: "rgba(148,163,184,0.42)",
+        // Fades out cleanly while a bottom toast or boot-switch countdown pill is active.
+        var nowCue = Date.now();
+        var hudActive = Boolean(
+          (this.autoSwitchAt && this.autoSwitchAt > nowCue && this.autoSwitchId != null) ||
+          (this.toast && nowCue < this.toastUntil)
+        );
+        nodes.push(h("div", { style: box(0, 1012, 1920, 26, {
+          textAlign: "center", fontSize: 15, lineHeight: 26, fontWeight: "500",
+          letterSpacing: s(1.6), color: "rgba(186,200,220,0.54)",
+          opacity: hudActive ? 0 : 1, transition: "opacity 160ms ease-out",
           pointerEvents: "none"
-        }) }, ["APPS & SETTINGS  \u25be"]));
+        }) }, [
+          "APPS & SETTINGS  ",
+          h("span", { style: { display: "inline-block", position: "relative", top: s(-3) } }, ["\u2304"])
+        ]));
 
         // ---- view 2: favorites, apps & settings row -------------------------
         var rowY = 1080;
-        nodes.push(h("div", { style: box(0, rowY + 56, 1920, 24, {
-          textAlign: "center", fontSize: 15, lineHeight: 24, fontWeight: "500",
-          letterSpacing: s(1.4), color: "rgba(148,163,184,0.42)",
+        nodes.push(h("div", { style: box(0, rowY + 66, 1920, 26, {
+          textAlign: "center", fontSize: 15, lineHeight: 26, fontWeight: "500",
+          letterSpacing: s(1.6), color: "rgba(186,200,220,0.54)",
           pointerEvents: "none"
-        }) }, ["\u25b4  INPUTS & SOURCES"]));
+        }) }, [
+          h("span", { style: { display: "inline-block", position: "relative", top: s(2) } }, ["\u2303"]),
+          "  INPUTS & SOURCES"
+        ]));
 
         var appItems = this.appItems();
         var appStartIdx = this.appStart();
@@ -2271,7 +2481,7 @@
             }) }, [item.sub]));
           }
           if (item.kind === "launcher") {
-            children.push(h("div", { style: box(24, DOCK_HEIGHT - 6, appFocused ? 40 : 20, 3, {
+            children.push(h("div", { style: box(28, DOCK_HEIGHT - 9, appFocused ? 44 : 22, 3, {
               borderRadius: 2, backgroundColor: appFocused ? "#38bdf8" : "rgba(56,189,248,0.42)",
               transition: "width 160ms ease-out, background-color 160ms ease-out"
             }) }));
@@ -2283,6 +2493,18 @@
               return function () { vm.zone = "apps"; vm.app = index; vm.activate(); };
             }(ai) }
           }, children));
+        }
+        if (appStartIdx > 0) {
+          nodes.push(h("div", { style: box(40, rowY + 814, 44, 48, {
+            fontSize: 40, lineHeight: 48, textAlign: "center", fontWeight: "300",
+            color: "rgba(203,213,225,0.45)", pointerEvents: "none"
+          }) }, ["\u2039"]));
+        }
+        if (appEndIdx < appItems.length) {
+          nodes.push(h("div", { style: box(1836, rowY + 814, 44, 48, {
+            fontSize: 40, lineHeight: 48, textAlign: "center", fontWeight: "300",
+            color: "rgba(203,213,225,0.45)", pointerEvents: "none"
+          }) }, ["\u203a"]));
         }
 
         var stage = h("div", { style: {
@@ -2387,9 +2609,9 @@
                 pointerEvents: "none",
                 padding: (9 * scale) + "px " + (24 * scale) + "px",
                 borderRadius: (22 * scale) + "px",
-                backgroundColor: "rgba(15, 23, 42, 0.92)",
-                border: "1px solid rgba(255, 255, 255, 0.20)",
-                boxShadow: "0 12px 32px rgba(0, 0, 0, 0.58)",
+                backgroundColor: isAutoSwitch ? "rgba(12, 22, 38, 0.95)" : "rgba(15, 23, 42, 0.92)",
+                border: isAutoSwitch ? "1px solid rgba(56, 189, 248, 0.48)" : "1px solid rgba(255, 255, 255, 0.20)",
+                boxShadow: isAutoSwitch ? "0 14px 38px rgba(0, 0, 0, 0.70)" : "0 12px 32px rgba(0, 0, 0, 0.58)",
                 fontSize: (18 * scale) + "px",
                 lineHeight: (24 * scale) + "px",
                 fontWeight: "500",
@@ -2559,7 +2781,7 @@
           if (ovScroll) panel.push(ovScroll);
           layers.push(h("div", { style: {
             position: "absolute", left: "0", top: "0", width: "100%", height: "100%",
-            backgroundColor: "rgba(3,5,10,0.78)"
+            backgroundColor: "rgba(3,5,10,0.85)"
           } }, [
             h("div", {
               attrs: { "data-overlay-panel": "true" },
@@ -2575,27 +2797,31 @@
 
         // ---- the launcher settings layer (unified dark-glass treatment) ----
         if (this.settings) {
-          var spX = 440, spY = 120, spW = 1040, spH = 840;
+          var spX = 440, spY = 96, spW = 1040, spH = 888;
           var spPanel = [specularEdge(spW, 44, 0.35)];
           var spTitles = { root: "HOME SETTINGS", apps: "APPS",
             inputs: "INPUTS", "input-order": "REORDER INPUTS", name: "RENAME INPUT" };
           var spHints = {
             root: "OK select \u00b7 \u2039 \u203a change \u00b7 BACK close",
             apps: "OK show/hide \u00b7 \u2039 \u203a pin \u00b7 BACK back",
-            inputs: "OK select \u00b7 \u2039 \u203a show/hide \u00b7 BACK back",
+            inputs: "OK rename \u00b7 \u2039 \u203a show/hide \u00b7 BACK back",
             "input-order": "\u2039 \u203a reorder \u00b7 BACK back",
             name: "OK key \u00b7 BACK cancel"
           };
-          spPanel.push(h("div", { style: box(56, 36, spW - 112, 26, {
+          spPanel.push(h("div", { style: box(56, 34, spW - 112, 26, {
             fontSize: 22, lineHeight: 26, fontWeight: "600",
             color: "#cbd5e1", letterSpacing: s(1)
           }) }, [spTitles[this.settingsPage] || "HOME SETTINGS"]));
-          spPanel.push(h("div", { style: box(56, 68, spW - 112, 20, {
+          spPanel.push(h("div", { style: box(56, 66, spW - 112, 20, {
             fontSize: 16, lineHeight: 20, fontWeight: "400", color: "#64748b"
           }) }, [spHints[this.settingsPage] || ""]));
+          spPanel.push(h("div", { style: box(56, 98, spW - 112, 1, {
+            pointerEvents: "none",
+            backgroundImage: "linear-gradient(90deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03) 65%, rgba(255,255,255,0))"
+          }) }));
 
           if (this.settingsPage === "name") {
-            spPanel.push(h("div", { style: box(56, 112, spW - 112, 84, {
+            spPanel.push(h("div", { style: box(56, 118, spW - 112, 84, {
               borderRadius: 20, backgroundColor: "rgba(255,255,255,0.05)",
               border: "1px solid rgba(255,255,255,0.16)"
             }) }, [
@@ -2608,7 +2834,7 @@
                 fontSize: 18, lineHeight: 84, textAlign: "right", color: "#64748b"
               }) }, [this.nameDraft.length + "/" + NAME_MAX])
             ]));
-            var kbCellW = (spW - 112) / KB_COLS, kbCellH = 74, kbGridY = 220;
+            var kbCellW = (spW - 112) / KB_COLS, kbCellH = 74, kbGridY = 226;
             for (var kb = 0; kb < KB_CELLS.length; kb++) {
               var kbFocused = this.nameIndex === kb;
               var kbAction = kb >= KB_CELLS.length - 4;
@@ -2638,8 +2864,8 @@
             }
           } else {
             var spRows = this.settingsRows();
-            var spListY = 110, spRowH = 88;
-            var spVisible = Math.max(1, Math.floor((spH - spListY - 56) / spRowH));
+            var spListY = 116, spRowH = 86;
+            var spVisible = Math.max(1, Math.floor((spH - spListY - 48) / spRowH));
             var spFirst = Math.max(0, Math.min(this.settingsIndex - spVisible + 1,
               Math.max(0, spRows.length - spVisible)));
             if (!spRows.length) {
@@ -2659,25 +2885,29 @@
                   borderRadius: 2, backgroundColor: "#38bdf8"
                 }) }));
               }
-              var spMainH = spRow.sub ? 32 : rowCardH;
-              spInner.push(h("div", { style: box(24, spRow.sub ? 12 : 0, spW - 112 - 240, spMainH, {
+              var spMainH = spRow.sub ? 30 : rowCardH;
+              spInner.push(h("div", { style: box(24, spRow.sub ? 12 : 0, spW - 112 - 276, spMainH, {
                 fontSize: 23, lineHeight: spMainH, fontWeight: "600",
                 color: spFocused ? "#ffffff" : "#cbd5e1",
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
               }) }, [spRow.label]));
               if (spRow.sub) {
-                spInner.push(h("div", { style: box(24, 46, spW - 112 - 240, 22, {
+                spInner.push(h("div", { style: box(24, 44, spW - 112 - 276, 22, {
                   fontSize: 16, lineHeight: 22, color: "#64748b",
                   whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"
                 }) }, [spRow.sub]));
               }
               if (spRow.value) {
                 var valPositive = spRow.value === "on" || spRow.value === "shown" || spRow.value === "custom";
-                var valAccent = spRow.value === "12-hour" || /min$/.test(spRow.value) ||
+                var valAccent = spRow.value === "12-hour" || spRow.value === "boot" ||
+                  /min$/.test(spRow.value) ||
+                  (spRow.kind === "boot-input" && spRow.value !== "off") ||
                   (spRow.kind === "wallpaper" && spRow.value !== "Minimal Dark") ||
                   (spRow.kind === "input-order-item" && spRow.value !== "hidden");
-                spInner.push(h("div", { style: box(spW - 112 - 200, (rowCardH - 36) / 2, 176, 36, {
+                spInner.push(h("div", { style: box(spW - 112 - 248, (rowCardH - 36) / 2, 224, 36, {
                   borderRadius: 18,
+                  padding: "0 " + s(14), boxSizing: "border-box",
+                  whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                   backgroundColor: valPositive ? "rgba(16,185,129,0.16)" :
                     valAccent ? "rgba(56,189,248,0.14)" : "rgba(255,255,255,0.05)",
                   border: "1px solid " + (valPositive ? "rgba(52,211,153,0.34)" :
@@ -2704,7 +2934,7 @@
                 })
               }, spInner));
             }
-            var spScroll = scrollIndicator(spW - 24, spListY, spH - spListY - 56, spFirst, spVisible, spRows.length);
+            var spScroll = scrollIndicator(spW - 24, spListY, spH - spListY - 48, spFirst, spVisible, spRows.length);
             if (spScroll) spPanel.push(spScroll);
             var spOnly = this.prefs && this.prefs.onlyApps;
             if (this.settingsPage === "apps" && Array.isArray(spOnly) && spOnly.length) {

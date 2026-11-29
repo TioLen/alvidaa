@@ -13,7 +13,7 @@
       "o2n://launcher/show"
     ];
     var delays = [250, 500, 1000, 2000, 4000, 8000];
-    var apps = [], sources = [], running = false, reading = false, timer = null, attempt = 0;
+    var apps = [], sources = [], running = false, reading = false, timer = null, attempt = 0, resuming = false;
 
     function readList(module, key, argument) {
       var response = sdk.me.req(module).getData(key, argument);
@@ -38,11 +38,15 @@
       try { sources = readList("all-inputs", "getAllInputsData"); }
       catch (error) { errors.push("Inputs: " + error.message); }
       reading = false;
+      var wasResuming = resuming;
+      resuming = false;
       var waiting = errors.length > 0 || apps.length === 0 || sources.length === 0;
       var retrying = waiting && attempt < delays.length;
       if (retrying) timer = setTimeout(refresh, delays[attempt++]);
-      onUpdate({ apps: apps.slice(), sources: sources.slice(), errors: errors,
-        waiting: waiting, retrying: retrying });
+      var payload = { apps: apps.slice(), sources: sources.slice(), errors: errors,
+        waiting: waiting, retrying: retrying };
+      if (wasResuming) payload.resuming = true;
+      onUpdate(payload);
     }
     function changed() {
       if (!running || reading) return;
@@ -52,11 +56,18 @@
       cancelTimer();
       timer = setTimeout(refresh, 0);
     }
+    function onStrResuming() {
+      resuming = true;
+      changed();
+    }
     function stop() {
       if (!running) return;
       running = false;
+      resuming = false;
       cancelTimer();
-      events.forEach(function (event) { sdk.message.off(event, changed); });
+      events.forEach(function (event) {
+        sdk.message.off(event, event === "o2n://sdk/str-resuming" ? onStrResuming : changed);
+      });
     }
     return {
       start: function () {
@@ -64,7 +75,9 @@
         running = true;
         attempt = 0;
         try {
-          events.forEach(function (event) { sdk.message.on(event, changed); });
+          events.forEach(function (event) {
+            sdk.message.on(event, event === "o2n://sdk/str-resuming" ? onStrResuming : changed);
+          });
           refresh();
         } catch (error) { stop(); throw error; }
       },

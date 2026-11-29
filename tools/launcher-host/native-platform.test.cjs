@@ -138,12 +138,14 @@ test('change, resume, and launcher/show notifications coalesce', () => {
   f.emit('o2n://launcher/show');
   assert.equal(f.timers.size, 1); f.next();
   assert.equal(f.updates.length, 2);
+  assert.equal(f.latest().resuming, true, 'str-resuming marks the coalesced update as resuming');
   assert.equal(f.timers.size, 0);
-  // Returning to Home via o2n://launcher/show alone refreshes input names/signals.
+  // Returning to Home via o2n://launcher/show alone refreshes input names/signals without resuming.
   f.state.sources = [{ sourceId: 'HDMI1', name: 'HDMI1', deviceName: 'PlayStation 5', hasSignal: true }];
   f.emit('o2n://launcher/show'); f.next();
   assert.equal(f.latest().sources[0].deviceName, 'PlayStation 5');
   assert.equal(f.latest().sources[0].hasSignal, true);
+  assert.equal(f.latest().resuming, undefined, 'resuming flag clears after delivery');
 });
 
 test('lazy-service notifications during reads cannot create an infinite retry loop', () => {

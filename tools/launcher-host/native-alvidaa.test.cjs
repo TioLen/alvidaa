@@ -33,7 +33,8 @@ function setup(options = {}) {
       set: (key, val) => { store.set(key, val); calls.push(['storage:set', key, val]); }
     },
     apc: { CMDMETHOD: { KEY_INPUT_START: 'input' } },
-    router: { isCurrentPathEqualTo: () => true }
+    router: { isCurrentPathEqualTo: () => true },
+    datetime: options.datetime
   };
   root._V_SDK_ = { vre: { SDK: () => sdk } };
   let notify;
@@ -1288,7 +1289,7 @@ test('settings: the only-list row appears only when set and OK clears it', () =>
   w.start();
   openSettings(w);
   const rows = w.settingsRows();
-  assert.equal(rows.length, 8, 'root rows including only-list, idle, clock format, backdrop, and recently-used');
+  assert.equal(rows.length, 9, 'root rows including only-list, default boot input, idle, clock format, backdrop, and recently-used');
   assert.equal(rows[3].kind, 'only-list');
   w.settingsIndex = 3;
   w.handleKey(k.ENTER);
@@ -1788,21 +1789,22 @@ test('idle: the setting round-trips through the settings row', () => {
   const f = setup(), v = f.instance, k = KEYS;
   v.start();
   openSettings(v);
-  // Root page order: autoswitch, open-apps, open-inputs, idle, recent.
-  assert.equal(v.settingsRows()[3].kind, 'idle');
-  v.settingsIndex = 3;
+  // Root page order: autoswitch, open-apps, open-inputs, boot-input, idle, clock12h, wallpaper, recent.
+  const idleIdx = v.settingsRows().findIndex(r => r.kind === 'idle');
+  assert.equal(idleIdx, 4);
+  v.settingsIndex = idleIdx;
   v.handleKey(k.ENTER);
   assert.equal(f.store.get('alvidaa_idle_minutes'), '1', 'stored as a JSON number');
   assert.equal(v.prefs.idleMinutes, 1);
-  assert.equal(v.settingsRows()[3].value, '1 min');
+  assert.equal(v.settingsRows()[idleIdx].value, '1 min');
   v.handleKey(k.RIGHT);
   assert.equal(f.store.get('alvidaa_idle_minutes'), '5');
   v.handleKey(k.RIGHT);
   assert.equal(f.store.get('alvidaa_idle_minutes'), '15');
-  assert.equal(v.settingsRows()[3].value, '15 min');
+  assert.equal(v.settingsRows()[idleIdx].value, '15 min');
   v.handleKey(k.RIGHT);
   assert.equal(f.store.get('alvidaa_idle_minutes'), '0', '15 wraps to off');
-  assert.equal(v.settingsRows()[3].value, 'off');
+  assert.equal(v.settingsRows()[idleIdx].value, 'off');
   v.handleKey(k.LEFT);
   assert.equal(f.store.get('alvidaa_idle_minutes'), '15', 'Left steps back');
   assert.ok(v.idleAt > Date.now(), 'the armed deadline follows the setting');
@@ -2488,4 +2490,229 @@ test('custom labels & CEC fallback: resolves displayname, TV rename over generic
   const fireInput = { sourceId: 'HDMI3', name: 'HDMI3', deviceName: 'AFTMM', hasSignal: true };
   assert.equal(v.deviceArtPngForInput(fireInput), 'data:image/png;base64,FIREPNG');
   v.stop();
+});
+
+test('default boot input: launches pinned HDMI on boot regardless of signal, autoSwitch, or other live inputs', () => {
+  // Default fixture has autoSwitch=false, TV and HDMI3 live, and HDMI2 has NO signal.
+  const f = setup({ storage: { alvidaa_boot_input: 'HDMI2' } }), v = f.instance;
+  v.start();
+  assert.equal(v.prefs.autoSwitch, false);
+  assert.equal(v.prefs.bootInput, 'HDMI2');
+  assert.equal(v.dock, 1, 'focus moves to the pinned boot input');
+  assert.equal(v.autoSwitchId, 'HDMI2');
+  assert.equal(v.autoSwitchMode, 'boot');
+  assert.equal(v.autoSwitchName, 'PlayStation 5');
+  assert.ok(v.autoSwitchAt > Date.now());
+
+  // Dock card and hero cue carry the subtle boot indicator.
+  const draw = () => f.component.render.call(v, (tag, data, children) => ({ tag, data, children }));
+  const flat = flatten(draw());
+  const bootTiles = flat.filter(n => n.data && n.data.attrs && n.data.attrs['data-boot-input'] === 'true');
+  assert.equal(bootTiles.length, 1, 'pinned dock tile carries data-boot-input');
+  const bootBadges = flat.filter(n => n.data && n.data.attrs && n.data.attrs['data-boot-badge'] === 'true');
+  assert.equal(bootBadges.length, 1, 'pinned dock tile renders BOOT badge');
+  const texts = flat.flatMap(n => n.children || []).filter(c => typeof c === 'string');
+  assert.ok(texts.includes('boot default'), 'focused hero cue marks boot default');
+
+  // Subsequent source refresh with changed live signals must NOT cancel a forced boot countdown.
+  f.notify()({
+    apps: [],
+    sources: [
+      { sourceId: 0, name: 'TV', is_signal: '1' },
+      { sourceId: 'HDMI2', name: 'HDMI2', displayname2: 'PlayStation 5', is_signal: 0 },
+      { sourceId: 'HDMI3', name: 'HDMI3', rename: 'Fire TV Stick', has_signal: '1' }
+    ],
+    errors: [], waiting: false
+  });
+  assert.equal(v.autoSwitchId, 'HDMI2', 'forced boot countdown survives signal changes');
+
+  // Timer expiry switches to the pinned HDMI port.
+  for (const fn of f.timeouts.values()) fn();
+  assert.deepEqual(f.calls.at(-1), ['source', 'HDMI2']);
+  assert.equal(v.autoSwitchAt, 0);
+  v.stop();
+});
+
+test('default boot input: waits through empty boot retry payload and works even if input is hidden from dock', () => {
+  const f = setup({
+    storage: { alvidaa_boot_input: 'HDMI2', alvidaa_hidden_inputs: ['HDMI2'] }
+  }), v = f.instance;
+  let deliver;
+  f.root.AlvidaaNativePlatform = (_sdk, callback) => {
+    deliver = callback;
+    return {
+      start() { callback({ apps: [], sources: [], errors: [], waiting: true, retrying: true }); },
+      stop() {},
+      changeSource(id) { f.calls.push(['source', id]); }
+    };
+  };
+  v.start();
+  assert.equal(v.autoSwitchAt, 0, 'waits while initial boot sources are empty and retrying');
+
+  deliver({
+    apps: [],
+    sources: [
+      { sourceId: 0, name: 'TV', is_signal: 0 },
+      { sourceId: 'HDMI2', name: 'HDMI2', deviceName: 'PlayStation 5', is_signal: 0 }
+    ],
+    errors: [], waiting: false, retrying: false
+  });
+  assert.equal(v.sources.length, 1, 'HDMI2 remains hidden from dock');
+  assert.equal(v.autoSwitchId, 'HDMI2', 'boot switch still targets hidden HDMI2 via raw sources');
+  for (const fn of f.timeouts.values()) fn();
+  assert.deepEqual(f.calls.at(-1), ['source', 'HDMI2']);
+  v.stop();
+});
+
+test('boot-vs-HOME guard: pressing HOME after deactivation stays on Home, while STR wake re-arms boot switch', () => {
+  const f = setup({ storage: { alvidaa_boot_input: 'HDMI3' } }), v = f.instance, k = KEYS;
+  const msgListeners = new Map();
+  f.sdk.message = {
+    on: (ev, fn) => { if (!msgListeners.has(ev)) msgListeners.set(ev, new Set()); msgListeners.get(ev).add(fn); },
+    off: (ev, fn) => { if (msgListeners.has(ev)) msgListeners.get(ev).delete(fn); }
+  };
+  const emitMsg = ev => { for (const fn of msgListeners.get(ev) || []) fn(); };
+
+  // Cold boot: fires 3s cancelable countdown.
+  f.component.mounted.call(v);
+  assert.equal(v.autoSwitchId, 'HDMI3', 'cold boot starts countdown');
+  v.handleKey(k.LEFT); // user cancels to stay on Home
+  assert.equal(v.autoSwitchAt, 0);
+
+  // User leaves to HDMI (deactivated) and later presses HOME (activated): MUST NOT re-trigger boot switch!
+  f.component.deactivated.call(v);
+  f.component.activated.call(v);
+  assert.equal(v.autoSwitchAt, 0, 'pressing HOME must not kick user back to HDMI');
+  assert.equal(v.autoSwitchId, null);
+
+  // TV sleeps (deactivated) then wakes from STR standby: o2n://sdk/str-resuming re-arms boot switch!
+  f.component.deactivated.call(v);
+  emitMsg('o2n://sdk/str-resuming');
+  f.component.activated.call(v);
+  assert.equal(v.autoSwitchId, 'HDMI3', 'STR resume re-arms boot switch');
+  assert.equal(v.autoSwitchMode, 'boot');
+
+  // Canceling and receiving a resuming platform update while already active also re-arms boot switch.
+  v.cancelAutoSwitch();
+  assert.equal(v.autoSwitchAt, 0);
+  f.notify()({
+    apps: [],
+    sources: [
+      { sourceId: 0, name: 'TV', is_signal: '1' },
+      { sourceId: 'HDMI3', name: 'HDMI3', rename: 'Fire TV Stick', has_signal: 0 }
+    ],
+    errors: [], waiting: false, resuming: true
+  });
+  assert.equal(v.autoSwitchId, 'HDMI3', 'platform resuming flag re-arms boot switch while active');
+
+  // beforeDestroy cleans up the STR listener.
+  f.component.beforeDestroy.call(v);
+  assert.equal((msgListeners.get('o2n://sdk/str-resuming') || new Set()).size, 0);
+});
+
+test('settings: Default boot input cycles ports, persists alvidaa_boot_input, and annotates Inputs page', () => {
+  const f = setup(), v = f.instance, k = KEYS;
+  v.start();
+  openSettings(v);
+  const idx = v.settingsRows().findIndex(r => r.kind === 'boot-input');
+  assert.ok(idx > 0, 'Default boot input row exists in Home Settings');
+  assert.equal(v.settingsRows()[idx].value, 'off');
+
+  // Cycle forward: off -> TV (0) -> PlayStation 5 (HDMI2) -> Fire TV Stick (HDMI3) -> off
+  v.settingsIndex = idx;
+  v.handleKey(k.ENTER);
+  assert.equal(f.store.get('alvidaa_boot_input'), '"0"');
+  assert.equal(v.settingsRows()[idx].value, 'TV');
+  assert.match(v.settingsRows()[0].sub, /overridden by Default boot input/);
+
+  v.handleKey(k.RIGHT);
+  assert.equal(f.store.get('alvidaa_boot_input'), '"HDMI2"');
+  assert.equal(v.settingsRows()[idx].value, 'PlayStation 5');
+
+  v.handleKey(k.RIGHT);
+  assert.equal(f.store.get('alvidaa_boot_input'), '"HDMI3"');
+  assert.equal(v.settingsRows()[idx].value, 'Fire TV Stick');
+
+  // Check Inputs page reflects the pinned boot input.
+  v.settingsPage = 'inputs';
+  v.settingsIndex = 0;
+  const inputRows = v.settingsRows();
+  assert.equal(inputRows[2].value, 'boot');
+  assert.match(inputRows[2].sub, /boot default/);
+
+  // Wrap back to off via Right on root.
+  v.settingsPage = 'root';
+  v.settingsIndex = idx;
+  v.handleKey(k.RIGHT);
+  assert.equal(f.store.get('alvidaa_boot_input'), '""');
+  assert.equal(v.settingsRows()[idx].value, 'off');
+  v.stop();
+});
+
+// ---- clock: the TV's local time, not the engine's ----------------------------
+// The engine has no time zone database (fixed standard offset, no daylight
+// saving), so the Home asks the vendor SDK. getLocalDate() answers with the
+// wall time in the UTC fields of a Date.
+
+function wallTime(year, month, day, hours, minutes, seconds) {
+  return { getLocalDate: () => new Date(Date.UTC(year, month, day, hours, minutes, seconds || 0)) };
+}
+
+test('clock: reads the TV wall time from sdk.datetime.getLocalDate UTC fields', () => {
+  const f = setup({ datetime: wallTime(2026, 10, 29, 1, 2, 3) }), v = f.instance;
+  assert.equal(v.now.getHours(), 1, 'hour comes from the UTC field, whatever the engine offset is');
+  assert.equal(v.now.getMinutes(), 2);
+  assert.equal(v.now.getSeconds(), 3);
+  assert.equal(v.now.getDate(), 29);
+  assert.equal(v.now.getMonth(), 10);
+  assert.equal(v.now.getDay(), 0, 'weekday follows the wall date (a Sunday)');
+  assert.deepEqual({ ...v.clockParts() }, { h: '01', m: '02', ampm: '' });
+  v.prefs = { clock12h: true };
+  assert.deepEqual({ ...v.clockParts() }, { h: '1', m: '02', ampm: 'AM' });
+});
+
+test('clock: the wall date is used across a day and year boundary', () => {
+  const f = setup({ datetime: wallTime(2026, 11, 31, 23, 59, 0) }), v = f.instance;
+  assert.equal(v.now.getHours(), 23);
+  assert.equal(v.now.getMinutes(), 59);
+  assert.equal(v.now.getDate(), 31);
+  assert.equal(v.now.getMonth(), 11);
+  assert.equal(v.now.getFullYear(), 2026);
+});
+
+test('clock: the 1s tick refreshes from the SDK and hands it the engine time', () => {
+  let hour = 9;
+  const seen = [];
+  const datetime = { getLocalDate(date) { seen.push(date); return new Date(Date.UTC(2026, 5, 15, hour, 30, 0)); } };
+  const f = setup({ datetime }), v = f.instance;
+  assert.equal(v.now.getHours(), 9);
+  v.start();
+  hour = 10;
+  clockTick(f)();
+  assert.equal(v.now.getHours(), 10, 'the tick asks again');
+  assert.ok(seen.length >= 2 && seen.every(d => d && typeof d.getTime === 'function' && !isNaN(d.getTime())),
+    'getLocalDate is called with a real Date each time');
+  v.stop();
+});
+
+test('clock: falls back to the engine time when the SDK cannot answer', () => {
+  const cases = {
+    'no datetime module': undefined,
+    'module without getLocalDate': {},
+    'getLocalDate throws': { getLocalDate() { throw new Error('not ready'); } },
+    'getLocalDate returns a string': { getLocalDate: () => '01:02' },
+    'getLocalDate returns null': { getLocalDate: () => null },
+    'getLocalDate returns an invalid date': { getLocalDate: () => new Date(NaN) }
+  };
+  for (const [label, datetime] of Object.entries(cases)) {
+    const before = Date.now();
+    const f = setup({ datetime }), v = f.instance;
+    assert.ok(v.now instanceof Date || typeof v.now.getHours === 'function', label + ': now is a date');
+    assert.ok(!isNaN(v.now.getTime()), label + ': now is valid');
+    assert.ok(Math.abs(v.now.getTime() - before) < 5000, label + ': now is the engine time');
+    v.start();
+    clockTick(f)();
+    assert.ok(Math.abs(v.now.getTime() - Date.now()) < 5000, label + ': the tick also falls back');
+    v.stop();
+  }
 });
