@@ -9,6 +9,7 @@ recorded on. Cross-model material lives in `docs/research/`.
 - [65A70LAVT / MTK9603 guide](65A70LAVT/V0000.09.60A.Q0707/README.md)
 - [65A85QEVS / MTK9618 guide](65A85QEVS/V0000.09.60A.Q0602/README.md)
 - [55U65QEVS / MTK9618 guide](55U65QEVS/V0000.09.60A.Q0602/README.md)
+- [55A6NV / MTK9603 guide](55A60QUV/V0000.09.60L.Q0623/README.md)
 - [method inventory](../research/EXPLOITS.md)
 - [inventory](../research/inventory.json)
 ## Which guide applies to my TV?
