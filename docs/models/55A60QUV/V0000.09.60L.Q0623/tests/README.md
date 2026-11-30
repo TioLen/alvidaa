@@ -13,21 +13,18 @@ Hisense 55A6NV / platform model 55A60QUV, firmware
   new path unless a dedicated, restricted route is added.
 - [`diagnostics/tools/`](./diagnostics/tools/) contains the host-side status
   check and server watcher.
-- [`legacy/`](./legacy/) contains older traversal, root-hook, and package
-  experiments. These are archived records, not the current installation
-  procedure. In particular, do not run `legacy/launcher/hookinstall-55a60quv.html.disabled`:
-  it belongs to the old `/var/local/otaTest.sh` approach, which this firmware
-  mounts `noexec` and the current findings reject.
+- [`legacy/`](./legacy/) contains translated notes about older traversal and
+  root-hook experiments. They are historical records, not current procedures;
+  the legacy installer payload is intentionally excluded from this report.
 - [`results/`](./results/) contains a dated snapshot of the diagnostic report
   and the earlier Lane 1 verification output.
 
 Some diagnostic pages only read state; others stage temporary FaaS modules,
 write probe files, or invoke package operations. Review a page and its paired
 module before running it. Do not copy them back into the served `launcher/`
-directory and open them without reviewing their actions. The current Lane 2 installation procedure remains in
-[`tools/a6nv/README.md`](../../../../../tools/a6nv/README.md), with the
-model-specific evidence in
-[`findings/06-lane2-root-ssh.md`](../findings/06-lane2-root-ssh.md).
+directory and open them without reviewing their actions. The model-specific Lane 2 evidence is in
+[`findings/06-lane2-root-ssh.md`](../findings/06-lane2-root-ssh.md). Its
+build and installer artifacts are not part of this model report.
 The archived `diag-superwatch-82-83.html` page refers to a companion
 `diag-sw82-83.js` that was not present in the workspace; treat that probe as
 incomplete.

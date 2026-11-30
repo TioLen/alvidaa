@@ -139,7 +139,7 @@ journalctl --user -u alvidaa -f  # if installed as a service
 
 **Before pairing:** Go to Settings → Network → Network Status → Wi-Fi MAC
 
-The MAC address format is: `E8:51:77:E4:D4:12` (or without colons: `E85177E4D412`). `pair.py` accepts both.
+The MAC address format is `XX:XX:XX:XX:XX:XX` (or 12 hexadecimal characters without colons). `pair.py` accepts both formats.
 
 > **Important:** Some firmware versions require the MAC address in **uppercase** and **XX:XX:XX:XX:XX:XX format** (with colons). `pair.py` automatically tries both formats.
 
@@ -158,13 +158,13 @@ rm -f server/keys/tokens.json
 On the TV, go to:
 **Settings → Network → Network Status → Wi-Fi MAC**
 
-Copy the MAC address (example: `E8:51:77:E4:D4:12`)
+Copy the TV MAC address (for example, `<tv-wifi-mac>`).
 
 ### Step 3: Run `pair.py`
 
 ```bash
 cd /home/profgabriel/alvidaa/server
-TV_MAC=E8:51:77:E4:D4:12 python3 -I pair.py 192.168.15.30
+TV_MAC='<tv-wifi-mac>' python3 -I pair.py 192.168.15.30
 ```
 
 Where:

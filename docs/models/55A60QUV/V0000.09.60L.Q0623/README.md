@@ -111,7 +111,7 @@ notebook at `192.168.15.99`. The daemon is not re-armed after a TV reboot.
 - [Registry recovery (2026-11-26)](./findings/02-registry-recovery.md) — missing registry file and installer fix
 - [Post-reboot verification (2026-11-26)](./findings/03-post-reboot-verification.md) — app list, Home, and Doom
 - [Second power cycle (2026-11-29)](./findings/04-second-power-cycle.md) — tile survives; Home responds on the first press
-- [Lane 2 root SSH (2026-11-29)](./findings/06-lane2-root-ssh.md) — obstacles, installation, and `uid=0` verification
+- [Lane 2 root SSH (2026-11-29)](./findings/06-lane2-root-ssh.md) — method summary and `uid=0` verification
 - [Model-specific tests and diagnostics](./tests/README.md) — diagnostic pages, legacy materials, and archived reports
 - [01-firmware-fingerprint.md](./findings/01-firmware-fingerprint.md)
 - [Project progress](./findings/00-project-progress.md)

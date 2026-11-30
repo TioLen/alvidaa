@@ -38,11 +38,8 @@ reinstalled.
   `sendMsgToSuperwatch(cmd, "82", sessionId)`. The observed framing is a
   4-byte little-endian header followed by
   `<sid>:82:<sid>;<ipk>;<package>;<options>`.
-- The current `launcher/outputs/alvidaa-doom.ipk` is a different package: it
-  contains the WebAssembly game and a `postinst` that writes only an inert hook
-  to `/var/local`. It does not include Dropbear. The presence of references to
-  Dropbear in `../tests/legacy/launcher/postinst` does not mean that script is
-  inside the current package.
+- The current Doom package is separate from the temporary SSH setup; it
+  contains the WebAssembly game and does not provide the SSH components.
 
 ## Confirmed conclusion
 
@@ -95,21 +92,7 @@ installed static ARMv7 Dropbear under `/APPS`. A real SSH login confirmed
 - The daemon has no boot startup. Persistence across a TV reboot has not been
   implemented or tested.
 
-## Temporary SSH preparation
+## Publication scope
 
-Dropbear 2026.94 was compiled for `arm-linux-musleabihf`, with VIDAA patches
-already used on MTK9603 targets: bypass the shell validation, use `/bin/sh`
-for sessions, enable `DROPBEAR_SVR_MULTIUSER=1`, and read `authorized_keys`
-from the directory selected with `-D`. The output is static ELF32 ARM with no
-`DT_NEEDED` entries. The IPK at
-`/tmp/alvidaa-lane2-build/alvidaa-lane2ssh.ipk` contains only the two
-executables and the notebook's **public** key. The `postinst` writes the
-executables and keys to `/APPS/.alvidaa-lane2ssh`, starts Dropbear on port
-2222, disables password authentication and forwarding, and adds a firewall
-rule for notebook `192.168.15.99` when `iptables` is available. Root SSH was
-confirmed on the TV on 2026-11-29. The complete agent-oriented reproduction
-guide is [06-lane2-root-ssh.md](./06-lane2-root-ssh.md).
-
-Reproduction tools: [ARMv7 build](../../../../../tools/a6nv/build_dropbear.sh),
-[IPK builder](../../../../../tools/a6nv/make_ssh_ipk.py), and
-[setup/teardown instructions](../../../../../tools/a6nv/README.md).
+This finding records measured firmware behavior and the resulting diagnosis.
+It does not publish the temporary SSH package, installer, or build scripts.

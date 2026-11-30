@@ -80,7 +80,7 @@ python3 -m http.server 4444 --bind 192.168.15.99
 # Check whether the "INSTALL ROOT HOOK" button is active
 
 # 4. If active, open:
-# http://192.168.15.99:8765/docs/models/55A60QUV/V0000.09.60L.Q0623/tests/legacy/launcher/hookinstall-55a60quv.html.disabled
+# The legacy hook installer is intentionally excluded; do not use that method.
 # (or use recon.html and click the button)
 
 # 5. After success, REBOOT the TV

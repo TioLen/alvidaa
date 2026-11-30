@@ -63,7 +63,7 @@ curl -s "http://192.168.15.99:8770/api/open?url=file://../etc/passwd" 2>&1 | hea
 
 ```bash
 # On the TV, open the modified file:
-# http://192.168.15.99:8770/docs/models/55A60QUV/V0000.09.60L.Q0623/tests/legacy/launcher/hookinstall-55a60quv.html.disabled
+# Do not use the legacy root-hook installer; it is intentionally excluded.
 
 # OR use the original recon.html page:
 # http://192.168.15.99:8770/recon.html

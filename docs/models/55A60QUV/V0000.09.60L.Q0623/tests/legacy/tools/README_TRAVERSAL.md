@@ -67,7 +67,7 @@ cd /home/profgabriel/alvidaa
 # 3. If it works:
 #    ./docs/models/55A60QUV/V0000.09.60L.Q0623/tests/legacy/tools/create_tvtools.sh
 #    python3 -m http.server 4444 --bind 192.168.15.99
-#    Open: http://192.168.15.99:8765/docs/models/55A60QUV/V0000.09.60L.Q0623/tests/legacy/launcher/hookinstall-55a60quv.html.disabled
+#    Do not run the legacy hook installer; it is intentionally excluded.
 ```
 
 ## Minimal risk
