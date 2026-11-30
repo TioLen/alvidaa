@@ -96,7 +96,18 @@ notebook at `192.168.15.99`. The daemon is not re-armed after a TV reboot.
 - File bridge traversal: `HiUtils_createRequest` / `fileRead` beyond the mode base.
 - Root access persistence across a TV reboot is not implemented or tested. See
   the [Lane 2 runbook](findings/06-lane2-root-ssh.md) before changing that.
-- Native Home (lane 3): component swap in `operationui` app.js.
+- Native Home (lane 3): a hardware-verified variant is temporarily installed. It
+  passed bundle/engine/frame checks and rendered the live Apps overlay with 46
+  apps. The owner confirmed apps open normally, all tested inputs/sources
+  switch, and system Settings opens separately from Alvidaa as on the stock
+  Home; BACK returns from system Settings to Alvidaa. BACK from the apps row
+  moves focus to TV Channels as expected. It is hardware-verified on this exact
+  firmware during the current boot. Rollback to the stock bundle and
+  reinstallation of Alvidaa both passed installer checks. The native Home is
+  active again; reboot persistence remains untested. The original launcher and
+  JS caches are backed up on the TV; root SSH is temporary for this boot. The
+  owner chose to keep Alvidaa active and update it periodically. See
+  [finding 07](findings/07-lane3-native-home-preflight.md).
 - The 2026-11-25 registry disappearance was not explained. The recreated registry
   survived two cold boots (2026-11-26 and 2026-11-29), which makes an ordinary
   boot-time cleanup less likely, not more.
@@ -112,6 +123,7 @@ notebook at `192.168.15.99`. The daemon is not re-armed after a TV reboot.
 - [Post-reboot verification (2026-11-26)](./findings/03-post-reboot-verification.md) — app list, Home, and Doom
 - [Second power cycle (2026-11-29)](./findings/04-second-power-cycle.md) — tile survives; Home responds on the first press
 - [Lane 2 root SSH (2026-11-29)](./findings/06-lane2-root-ssh.md) — method summary and `uid=0` verification
+- [Lane 3 native Home preflight (2026-11-29)](./findings/07-lane3-native-home-preflight.md) — read-only bundle and SDK contract comparison
 - [Model-specific tests and diagnostics](./tests/README.md) — diagnostic pages, legacy materials, and archived reports
 - [01-firmware-fingerprint.md](./findings/01-firmware-fingerprint.md)
 - [Project progress](./findings/00-project-progress.md)
