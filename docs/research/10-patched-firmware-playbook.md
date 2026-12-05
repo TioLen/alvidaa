@@ -29,14 +29,14 @@
 | V0000.09.01O.P0814 (32A35HUV, CAN) | MTK9602 | open | open | untested | untested | achieved | [@EmoFa](https://github.com/EmoFa) |
 | V0000.06.12X.N1212 (50A7HAU (internal 50A6GA), AU (Australia)) | MTK9602 | untested | untested | untested | untested | untested | [@gonzule](https://github.com/gonzule) |
 | V0000.09.61B.Q0704 (55E75LEVS, EU_A (BIH)) | MTK9618 (mt5879; aarch64 kernel, armhf userland) | open | open | untested | untested | achieved | [@mustafaGlobal](https://github.com/mustafaGlobal) |
-| V0000.09.62C.Q0924 (55U61KEVS; 75E86GAVS (retail 75U8KQTUK); 75E7KQ Pro, EU_A (DEU); EU_A (HUN); AT/EU) | MTK9618 (aarch64 kernel, armhf userland) | open | open | untested | untested | achieved | [@miramaki](https://github.com/miramaki), [@jaypaulb](https://github.com/jaypaulb), [@JustSchwendi](https://github.com/JustSchwendi) |
+| V0000.09.62C.Q0924 (55U61KEVS; 75E86GAVS (retail 75U8KQTUK); 75E7KQ Pro; 65U6KE, EU_A (DEU); EU_A (HUN); AT/EU) | MTK9618 (aarch64 kernel, armhf userland) | open | open | untested | untested | achieved | [@miramaki](https://github.com/miramaki), [@jaypaulb](https://github.com/jaypaulb), [@JustSchwendi](https://github.com/JustSchwendi), [@phaltmea](https://github.com/phaltmea) |
 | V0000.09.09C.P0930 (43A6K (internal 43A53FEVS_0011), EU_A (SSDP region 0)) | MTK9602 (DevKit platform MTK9602_EU_A; armv7l) | open | open | untested | untested | achieved | [@Hlushok](https://github.com/Hlushok) |
 | V0000.09.09H.P0930 (65C350LE (Toshiba-branded), ?) | ? | untested | untested | untested | untested | untested | [@VaheSaroyan](https://github.com/VaheSaroyan) |
 | V0000.09.62N.Q0923 (50U7DSE (internal 50U73SEVS_01, serial type 50U7SE), EU_A (DEU)) | MTK9618 (mt16587/mt5879; aarch64 kernel, armhf userland) | open | gated | working | untested | achieved | [@roelven](https://github.com/roelven) |
 | V0000.06.10S.N1222 (VS1165UD1_0400 (Toshiba/Vestel; retail model unconfirmed), EU_A (DevKit platform MT9602_EU_A; country unconfirmed)) | MTK9602 (MT9602_EU_A; armv7l) | closed | untested | untested | untested | untested | [@PureBreadBagel](https://github.com/PureBreadBagel) |
 | V0000.09.60A.Q0602 (65A85QEVS, EU_A (Czech Republic)) | MTK9618 (aarch64 kernel, 32-bit ARM userland) | open | closed | gated | untested | achieved | [@LastThylacine](https://github.com/LastThylacine) |
 | V0000.09.60A.Q0707 (55U67LEVS) (55U67LEVS (55U6LE series), EU_A) | MTK9603 | open | untested | untested | untested | achieved | [unit owner](https://github.com/carteakey/alvidaa) |
-| V0000.09.09O.P0930 (75U7KQ; 65E86GEVS (75U63KAVS / 65E8GE), EU_A (CZE); EM_B (65E86GEVS)) | MTK9618 (mt5879; aarch64 kernel, armhf userland) | open | open | n-a | untested | achieved | [@noctonca](https://github.com/noctonca), [@aleskxyz](https://github.com/aleskxyz) |
+| V0000.09.09O.P0930 (75U7KQ; 65E86GEVS; 65A67GEVS (75U63KAVS / 65E8GE / 65A67GEVS_0002), EU_A (CZE); EM_B (65E86GEVS); EU_A (DEU) (65A67GEVS)) | MTK9618 (mt5879; aarch64 kernel, armhf userland) | open | open | n-a | untested | achieved | [@noctonca](https://github.com/noctonca), [@aleskxyz](https://github.com/aleskxyz), [@FloGerber](https://github.com/FloGerber) |
 | V0000.09.60A.Q0707 (65A70LAVT) (65A70LAVT (serial type 65A7NA), AU (EM_C, countryID AUS)) | MTK9603 (MT5896) | open | gated | working | untested | achieved | [u/sl3yr84](https://reddit.com/user/sl3yr84) |
 | V0000.09.60A.Q0602 (55U65QEVS) (55U65QEVS (retail 55U7QTUK; serial type 55U6QE), EU_A (Great Britain)) | MTK9618 (aarch64 kernel 5.4.302, 32-bit ARM userland; mt5879) | open | closed | gated | untested | achieved | [@gwerneckp](https://github.com/gwerneckp) |
 | 09.61B.Q0704 (65U7NQTUK, UK) | unknown | untested | untested | untested | untested | untested | [@ponciusz](https://github.com/ponciusz) |
@@ -47,6 +47,8 @@
 | V0000.09.60V.Q0618 (65UR9S, ?) | MT9655 (32-bit ARM userland) | untested | untested | untested | untested | achieved | unit owner |
 | V0000.09.09G.P0930 (43E7HQ (internal 43A56FEVS), FR (EU)) | MTK9602 (armv7l) | open | open | untested | untested | achieved | [@AlexBsrd](https://github.com/AlexBsrd) |
 | V0000.09.61B.Q0704 (EU_B) (85U75LEVS (serial type 85U7LE), EU_B (RUS)) | MTK9618 (aarch64 kernel 5.4.302, armhf userland) | open | open | untested | untested | achieved | [@vitokornelio](https://github.com/vitokornelio) |
+| V0000.07.50T.N1222 (55U61KEVS, EU_A (DNK)) | MTK9618 | open | open | n-a | untested | achieved | [@davidfeldner](https://github.com/davidfeldner) |
+| V0000.09.60B.Q0516 (55U77SL (internal 55U73SEVS_26, serial type 55U7SE), EU_B (RUS)) | MTK9618 (mt5879; aarch64 kernel 5.4.302, armhf userland) | untested | open | untested | untested | achieved | [@Malifer1](https://github.com/Malifer1) |
 <!-- INVENTORY:END -->
 
 **Read of the table:** the July EU_A reporter observed `fileWrite` rejected
@@ -265,6 +267,15 @@ New techniques worth stealing for other lanes: the in-process ISC bypass
 (permission checks vanish for anything running inside phoenix), the PFM/eval
 boot primitive (Hisense's own debug framework left in production firmware),
 and a wrapper-as-binary pattern that makes boot-time services fully logged.
+
+## IPv4 OTA filtering on 65U6KE
+
+The owner reported that a FRITZ!OS per-device domain blacklist failed to stop
+an OTA connection on V0000.09.62C.Q0924. The firmware's DoH configuration is
+consistent with that result. A TV-side hostname rule counted OTA traffic
+during an IPv4 test and reappeared after a cold boot. UDP coverage depended
+on the tested address and IPv6 coverage was untested. See the
+[network findings](../models/65U6KE/V0000.09.62C.Q0924/findings/01-sni-ota-freeze.md).
 
 ## Evidence
 

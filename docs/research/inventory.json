@@ -558,7 +558,7 @@
     },
     {
       "id": "V0000.09.62C.Q0924",
-      "model": "55U61KEVS; 75E86GAVS (retail 75U8KQTUK); 75E7KQ Pro",
+      "model": "55U61KEVS; 75E86GAVS (retail 75U8KQTUK); 75E7KQ Pro; 65U6KE",
       "region": "EU_A (DEU); EU_A (HUN); AT/EU",
       "soc": "MTK9618 (aarch64 kernel, armhf userland)",
       "vidaa_os": "U09.62",
@@ -568,7 +568,8 @@
       "tested_by": [
         "gh:miramaki",
         "gh:jaypaulb",
-        "gh:JustSchwendi"
+        "gh:JustSchwendi",
+        "gh:phaltmea"
       ],
       "capabilities": {
         "pairing": "untested",
@@ -579,7 +580,7 @@
         "euladpp_untar": "untested",
         "devtools_forge": "untested",
         "root": "achieved",
-        "notes": "Retail 55U7KQ, internal 55U61KEVS, EU_A/DEU, VIDAA U09.62. MTK9618 with aarch64 kernel but 32-bit ARM userland (process.arch 'arm'). Reached from the TV Browser page: fetcher fetchFile writes (uid 314), hiutils array-path traversal, superwatch /var/run/superwatch_socket 660 root:616 (install 82 / uninstall 83 / GetDirUsage 85). Root kit = patched static ARMv7 (EABI5) Dropbear key-only on :8008; IPK postinst ran uid 0 with CapEff 0000003fffffffff. Boot persistence via re_sshd in tv.vidaa.jsservice.basic/CHA/services + serviceList (re-arms ~30s after a cold boot). Lane 3 native Home (Free My TV) installed in the writable operation-ui app.js (component swap only); Home/Input/HDMI/TV Settings/AirPlay verified. OTA already off: /OAD/AppUpgradeSwitch.json upgradeFlag 0. transport_protocol not SSDP-exposed on this unit (sibling 55E75LEVS is 3290). Verified boot green. Second unit (75E86GAVS, retail 75U8KQTUK, EU_A/HUN) arrived on V0000.09.09O.P0930 and took an apparently unrefusable OTA to this build mid-investigation; every primitive was re-verified post-OTA (fileRead array-path, fetcher write, superwatch 82 install, postinst uid 0). Stock operation-ui app.js is byte-identical to this pin (323596 bytes, 305:909 0640, md5 8b1c61935b182beb9f476ee9d00e54f5). transport_protocol 3290 read from the retained device descriptor. Sidee modern-cert pairing accepted. Dropbear build notes: 2022.83 compiled with DROPBEAR_SVR_PASSWORD_AUTH 0 rejects -s (flag absent), and -R fails because /etc/dropbear is read-only — pass an explicit -r keyfile on /APPS. Third unit (75E7KQ Pro, AT/EU, internal model ID unconfirmed, MTK9618 aarch64 kernel 5.4.302 / 32-bit ARM userland, Chromium 111 odin, 2026-11-21): confirmed fetcher -> superwatch 82 -> opkg postinst (uid 0, CapEff 0000003fffffffff) and key-only Dropbear SSH on :8008; launcher untested."
+        "notes": "Retail 55U7KQ, internal 55U61KEVS, EU_A/DEU, VIDAA U09.62. MTK9618 with aarch64 kernel but 32-bit ARM userland (process.arch 'arm'). Reached from the TV Browser page: fetcher fetchFile writes (uid 314), hiutils array-path traversal, superwatch /var/run/superwatch_socket 660 root:616 (install 82 / uninstall 83 / GetDirUsage 85). Root kit = patched static ARMv7 (EABI5) Dropbear key-only on :8008; IPK postinst ran uid 0 with CapEff 0000003fffffffff. Boot persistence via re_sshd in tv.vidaa.jsservice.basic/CHA/services + serviceList (re-arms ~30s after a cold boot). Lane 3 native Home (Free My TV) installed in the writable operation-ui app.js (component swap only); Home/Input/HDMI/TV Settings/AirPlay verified. OTA already off: /OAD/AppUpgradeSwitch.json upgradeFlag 0. transport_protocol not SSDP-exposed on this unit (sibling 55E75LEVS is 3290). Verified boot green. Second unit (75E86GAVS, retail 75U8KQTUK, EU_A/HUN) arrived on V0000.09.09O.P0930 and took an apparently unrefusable OTA to this build mid-investigation; every primitive was re-verified post-OTA (fileRead array-path, fetcher write, superwatch 82 install, postinst uid 0). Stock operation-ui app.js is byte-identical to this pin (323596 bytes, 305:909 0640, md5 8b1c61935b182beb9f476ee9d00e54f5). transport_protocol 3290 read from the retained device descriptor. Sidee modern-cert pairing accepted. Dropbear build notes: 2022.83 compiled with DROPBEAR_SVR_PASSWORD_AUTH 0 rejects -s (flag absent), and -R fails because /etc/dropbear is read-only — pass an explicit -r keyfile on /APPS. Third unit (75E7KQ Pro, AT/EU, internal model ID unconfirmed, MTK9618 aarch64 kernel 5.4.302 / 32-bit ARM userland, Chromium 111 odin, 2026-11-21): confirmed fetcher -> superwatch 82 -> opkg postinst (uid 0, CapEff 0000003fffffffff) and key-only Dropbear SSH on :8008; launcher untested. Fourth unit: 65U6KE (EU_A/DEU, gh:phaltmea, 2026-11-29). Owner reported UID 0 and unattended root access after a cold boot. SSDP reported transport_protocol 3290 and kernel 5.4.302. Pairing, launcher, and native Home were untested on this unit. See docs/models/65U6KE/V0000.09.62C.Q0924/."
       },
       "capability_detail": {
         "launcher": "Native lane 3: Free My TV component swap in the writable operation-ui app.js (route[0].component for /Launcher only). The tested SDK interfaces match those of 75U8QTUK (app-service/getAppList, all-inputs/changeSourceTo, setting.open, apc/CMDMETHOD), so the free-my-tv-75u8qtuk adapter was reused unchanged. Home, Input, HDMI switching, TV Settings, and AirPlay verified; survived a cold boot byte-identically. A follow-on 'Arc Home' variant adds MENU->settings (key 409 MENU_SRC), a UTC-safe clock via _V_SDK_.biz.date.getLocalDate, and Recent via _V_SDK_.biz.source.getCurrentAppSource().",
@@ -783,8 +784,8 @@
     },
     {
       "id": "V0000.09.09O.P0930",
-      "model": "75U7KQ; 65E86GEVS (75U63KAVS / 65E8GE)",
-      "region": "EU_A (CZE); EM_B (65E86GEVS)",
+      "model": "75U7KQ; 65E86GEVS; 65A67GEVS (75U63KAVS / 65E8GE / 65A67GEVS_0002)",
+      "region": "EU_A (CZE); EM_B (65E86GEVS); EU_A (DEU) (65A67GEVS)",
       "soc": "MTK9618 (mt5879; aarch64 kernel, armhf userland)",
       "vidaa_os": "U09.09",
       "transport_protocol": "3290",
@@ -792,7 +793,8 @@
       "build_date": "2025-09-15 (from basic.ini branch suffix all-MTK9618_VIDAA_U909_EUAU_Hotfix_MP_20250915; not confirmed independently)",
       "tested_by": [
         "gh:noctonca",
-        "gh:aleskxyz"
+        "gh:aleskxyz",
+        "gh:FloGerber"
       ],
       "capabilities": {
         "pairing": "working",
@@ -804,16 +806,16 @@
         "euladpp_untar": "untested",
         "devtools_forge": "untested",
         "root": "achieved",
-        "notes": "First MTK9618 row on the U09.09 branch (sibling 09.09 rows are MTK9602/9603). Guides: docs/models/65E86GEVS/V0000.09.09O.P0930/ (static recon); docs/models/75U7KQ/V0000.09.09O.P0930/ (owner session). 75U7KQ fingerprint (2026-11-26 SSH): retail 75U7KQ; internal platform 75U63KAVS; serial type 75U6KX (/hidata/critical/config/critical.ini, /APPS/ModelInfo.ini); market EU_A, country CZE in critical (OAD table also lists DEU). transport_protocol 3290 (SSDP `modelDescription` on :18400/MediaServer/rendererdevicedesc.xml, 2026-11-26; :3366/dd.xml stub has no blob). Two root subclasses on one pin: (A) 65E86GEVS @noctonca EM_B — superwatch command 55 RunIpkRestoreCommand, unquoted pkg-name shell injection (vendor defect; persistence via withheld boot hook). (B) 75U7KQ @aleskxyz — browser fetcher fetchFile + superwatch 54/53 (82/83 return 604 invalid on this branch); tools/u7q IPK postinst uid 0, patched static Dropbear key-only :8008, login shell /bin/sh; boot persistence via canonical re_sshd in tv.vidaa.jsservice.basic/CHA/services + serviceList autostart (cold boot :8008 ~20s, Plan B verified 2026-11-26). Lane 3 native Home: free-my-tv-09o (getCurrentShowApps, not getAppList — do not use free-my-tv-75u8qtuk); CHB operation-ui path per tools/launcher-host/models.json 75u7kq; rollback/switch verified. File bridge open on 65E86GEVS static work; fetcher write exercised end-to-end on 75U7KQ. Pairing lane 1 verified on 75U7KQ only (2026-11-26). OTA blocked on the 75U7KQ unit under test."
+        "notes": "First MTK9618 row on the U09.09 branch (sibling 09.09 rows are MTK9602/9603). Guides: docs/models/65E86GEVS/V0000.09.09O.P0930/ (static recon); docs/models/75U7KQ/V0000.09.09O.P0930/ (owner session); docs/models/65A67GEVS/V0000.09.09O.P0930/ (owner session). 75U7KQ fingerprint (2026-11-26 SSH): retail 75U7KQ; internal platform 75U63KAVS; serial type 75U6KX (/hidata/critical/config/critical.ini, /APPS/ModelInfo.ini); market EU_A, country CZE in critical (OAD table also lists DEU). transport_protocol 3290 (SSDP `modelDescription` on :18400/MediaServer/rendererdevicedesc.xml, 2026-11-26; :3366/dd.xml stub has no blob). Two root subclasses on one pin: (A) 65E86GEVS @noctonca EM_B — superwatch command 55 RunIpkRestoreCommand, unquoted pkg-name shell injection (vendor defect; persistence via withheld boot hook). (B) 75U7KQ @aleskxyz — browser fetcher fetchFile + superwatch 54/53 (82/83 return 604 invalid on this branch); tools/u7q IPK postinst uid 0, patched static Dropbear key-only :8008, login shell /bin/sh; boot persistence via canonical re_sshd in tv.vidaa.jsservice.basic/CHA/services + serviceList autostart (cold boot :8008 ~20s, Plan B verified 2026-11-26). Lane 3 native Home: free-my-tv-09o (getCurrentShowApps, not getAppList — do not use free-my-tv-75u8qtuk); CHB operation-ui path per tools/launcher-host/models.json 75u7kq/65a67gevs; rollback/switch verified. File bridge open on 65E86GEVS static work; fetcher write exercised end-to-end on 75U7KQ. Pairing lane 1 verified on 75U7KQ only (2026-11-26). OTA blocked on the 75U7KQ unit under test. 65A67GEVS_0002 (serial type 65A67GE, EU_A/DEU) independently confirmed the command-55 subclass on 2026-11-28: empty-identifier phoenix-bus bypass (hiutils getOSVersion/getDebugPort/deviceCode, pkgmgr getInstalledPkgs ret:true), hiutils fileRead ../ traversal, basic/fetcher fetchFile write as uid 314, /var/run/superwatch_socket root:superwatch 0660 gid 616 reachable by uid 314 (groups include 616), and a benign command-55 $(...) injection returned Uid 0 — proof only, no dropbear/boot hook/re_sshd installed; Lane 3 native Home (free-my-tv-09o) installed and verified across cold power cycle (stock app.js byte-identical to 75U7KQ, md5 8131f9a4…); a volatile ad/telemetry iptables+DoH debloat was applied and clears on reboot."
       },
       "capability_detail": {
-        "file_bridge_traversal": "HiUtils fileRead with '/' traversal read world-readable files outside the mode base (verified on 65E86GEVS static guide). Array-path hiutils traversal not re-probed on 75U7KQ.",
-        "file_bridge_write": "65E86GEVS: HiUtils fileWrite ret:true to /APPS, /OAD, /var/tvservice and /tmp from a page context. 75U7KQ: basic/fetcher fetchFile staged sw2.js and installer.ipk to jsservice.basic CHA (ret:true 'download finished', uid 314) for the 53/54 install chain.",
-        "identity_gate": "hiutils enforces appconfig per action (setDebugPort/installApplication -> 503) but permits the fileRead/fileWrite pair, and the phoenix permission check is bypassed by an empty identifier regardless. No per-app gate blocks the open APIs on this build.",
-        "devtools_forge": "Not tested. For the record, setDebugPort and installApplication are refused with 503 appconfig while fileRead/fileWrite are allowed.",
-        "root": "Subclass A (65E86GEVS): superwatch_server UDS gid 616; command 55 RunIpkRestoreCommand builds an unquoted shell command from the pkg-name arg — setuid root shell; persistence mechanism withheld in public guide. Subclass B (75U7KQ, owner-verified 2026-11-26): fetcher → superwatch 54 uninstall / 53 install → vendor opkg postinst as uid 0 (CapEff 0000003fffffffff); u7q mtk9618 Dropbear on :8008; re_sshd serviceList autostart survives cold boot (~20s to listen). Teardown: remove /APPS/.re_sshd artifacts and restore serviceList.json from /var/local/alvidaa/re_sshd-backup/serviceList.json.pristine.",
+        "file_bridge_traversal": "HiUtils fileRead with '/' traversal read world-readable files outside the mode base (verified on 65E86GEVS static guide). Array-path hiutils traversal not re-probed on 75U7KQ. 65A67GEVS (2026-11-28): HiUtils_createRequest fileRead mode 6 read ../hidata/critical/config/critical.ini, ../APPS/ModelInfo.ini, ../APPS/websdk/Appinfo.json and ../APPS/domain/domain_list.json from a LAN page.",
+        "file_bridge_write": "65E86GEVS: HiUtils fileWrite ret:true to /APPS, /OAD, /var/tvservice and /tmp from a page context. 75U7KQ: basic/fetcher fetchFile staged sw2.js and installer.ipk to jsservice.basic CHA (ret:true 'download finished', uid 314) for the 53/54 install chain. 65A67GEVS (2026-11-28): basic/fetcher fetchFile staged a module into tv.vidaa.jsservice.basic/CHA/functions/fetch/ as uid 314 (ret:true 'download finished').",
+        "identity_gate": "hiutils enforces appconfig per action (setDebugPort/installApplication -> 503) but permits the fileRead/fileWrite pair, and the phoenix permission check is bypassed by an empty identifier regardless. No per-app gate blocks the open APIs on this build. 65A67GEVS (2026-11-28): empty-identifier bypass confirmed on localhost:9009 (hiutils getOSVersion/getDebugPort/deviceCode, system/pkgmgr getInstalledPkgs all ret:true).",
+        "devtools_forge": "Not tested. For the record, setDebugPort and installApplication are refused with 503 appconfig while fileRead/fileWrite are allowed. 65A67GEVS (2026-11-28): deviceCode readable and getDebugPort returned ret:true via the empty-identifier bus; the forge/setDebugPort path was not exercised.",
+        "root": "Subclass A (65E86GEVS): superwatch_server UDS gid 616; command 55 RunIpkRestoreCommand builds an unquoted shell command from the pkg-name arg — setuid root shell; persistence mechanism withheld in public guide. Subclass B (75U7KQ, owner-verified 2026-11-26): fetcher → superwatch 54 uninstall / 53 install → vendor opkg postinst as uid 0 (CapEff 0000003fffffffff); u7q mtk9618 Dropbear on :8008; re_sshd serviceList autostart survives cold boot (~20s to listen). Teardown: remove /APPS/.re_sshd artifacts and restore serviceList.json from /var/local/alvidaa/re_sshd-backup/serviceList.json.pristine. 65A67GEVS (2026-11-28): command 55 RunIpkRestoreCommand unquoted pkg-name injection evaluated by root /bin/sh; a benign $(...) wrote the executing shell's /proc/self/status (Uid: 0 0 0 0) to /tmp and the probe read/deleted it. Non-persistent by design: no dropbear, boot hook or re_sshd installed; verified boot untouched. Full payload withheld.",
         "launcher": "75U7KQ: native lane 3 via free-my-tv-09o component swap in CHB operation-ui app.js (native-install.cjs --model 75u7kq); apps/icons owner-confirmed; stock md5 8131f9a4… pinned under firmware/75u7kq/. 65E86GEVS: operation-ui identified statically (MODULE_LAUNCHER, app-service uses getCurrentShowApps on this branch); bridge lanes 1/2 not exercised.",
-        "native_home": "75U7KQ only: Free My TV 09o build rendered on screen; survived rollback→install cycle and coexists with boot-persistent root SSH. 65E86GEVS: not installed.",
+        "native_home": "75U7KQ: Free My TV 09o build rendered on screen; survived rollback→install cycle and coexists with boot-persistent root SSH. 65E86GEVS: not installed. 65A67GEVS (2026-11-28): Lane 3 free-my-tv-09o installed via the 75u7kq profile because the live operationui CHB/apps/launcher/js/app.js is byte-identical (md5 8131f9a4…); renders, Prime Video launches, shelf curation (Manage shelf) works, and it survives a full power cycle. Stock app.js + JS cache backed up under /var/local/alvidaa/backup for rollback.",
         "pairing": "75U7KQ @aleskxyz 2026-11-26: CN=VidaaAppAndroidV01 client cert + modern MQTT profile; colon-formatted Wi‑Fi TV_MAC; broker :36669 TLS; PIN accepted, tokenissuance written (2-day access token). 65E86GEVS: pairing not exercised on that unit."
       }
     },
@@ -1124,6 +1126,67 @@
         "file_bridge_traversal": "hiutils.fileRead traverses with a one-element array path (['../proc/uptime'] read); bare-string paths are rejected 'invalid path'.",
         "file_bridge_write": "basic/fetcher fetchFile wrote markers, sw2.js, and installer.ipk as uid 314 (ret:true 'download finished') to /APPS and tv.vidaa.jsservice.basic/CHA/functions/fetch/; direct hiutils.fileWrite was not probed.",
         "root": "fetcher.fetchFile -> superwatch 83/82 -> vendor opkg postinst as uid 0 (CapEff 0000003fffffffff); patched static ARMv7 musl Dropbear 2022.83 key-only on :22 with PTY; boot-persistent via re_sshd serviceList autostart (verified across /sbin/reboot on 2026-11-27, SSH back ~45-50 s after boot)."
+      }
+    },
+    {
+      "id": "V0000.07.50T.N1222",
+      "model": "55U61KEVS",
+      "region": "EU_A (DNK)",
+      "soc": "MTK9618",
+      "vidaa_os": "U07.50",
+      "transport_protocol": "?",
+      "browser": "Chromium 100.0.4896.127",
+      "build_date": "2023-12-22",
+      "tested_by": [
+        "gh:davidfeldner"
+      ],
+      "capabilities": {
+        "pairing": "working",
+        "launcher": "untested",
+        "file_bridge_traversal": "open",
+        "file_bridge_write": "open",
+        "identity_gate": "n-a",
+        "euladpp_untar": "untested",
+        "devtools_forge": "untested",
+        "root": "achieved",
+        "notes": "Retail 55U7KQ, internal 55U61KEVS, EU_A/DNK, VIDAA U07.50, MTK9618 (aarch64 kernel, 32-bit ARM userland), Chromium 100.0.4896.127. No superwatch socket, opkg or /APPS/pkgs; /var/local is noexec. Two new primitives on this build: (1) FaaS require execution as uid 314 - POST /faas/<name> requires a module from the writable /APPS/phoenix/faas, so a browser page with hiutils fileWrite runs arbitrary JS as the phoenix uid (child_process, fs.mkdirSync); (2) noexec symlink boot hook - /var/local/otaTest.sh -> /APPS/<hook> resolves onto the exec /APPS mount and rc.local runs it as root every boot. Root verified 2026-11-29: uid 0, CapEff 0000003fffffffff, key-only Dropbear 2022.83 on 8008, PTY, 8008 ACCEPT in INPUT + FIREWALL_IN_EULAON, boot-persistent across a cold boot. First boot failed on root_home ownership; chown -R root:root fixed it. Root shell PATH is minimal (id/uname/tail absent; /usr/local/bin/busybox works). SELinux permissive. /OAD/AppUpgradeSwitch.json is a 10-byte file containing /dev/null. Launcher lane, devtools forge, euladpp and PFM untested; the FaaS primitive also unblocks PFM via fs.mkdirSync. Teardown in MODDING.md."
+      },
+      "capability_detail": {
+        "root": "Verified uid 0 with CapEff 0000003fffffffff; key-only Dropbear 2022.83 on 8008; PTY; 8008 ACCEPT in INPUT + FIREWALL_IN_EULAON; boot-persistent across a cold boot.",
+        "pairing": "RemoteNow pairing and the MQTT control lane were exercised on 2026-11-28; not required by this chain.",
+        "file_bridge_write": "fileWrite mode 6 (base /APPS) works with the writedata key and ../ traversal; there is no mkdir/list/symlink API.",
+        "identity_gate": "serviceManager.checkIdentifier() returns true unconditionally; no appconfig/503 gate on this build."
+      }
+    },
+    {
+      "id": "V0000.09.60B.Q0516",
+      "model": "55U77SL (internal 55U73SEVS_26, serial type 55U7SE)",
+      "region": "EU_B (RUS)",
+      "soc": "MTK9618 (mt5879; aarch64 kernel 5.4.302, armhf userland)",
+      "vidaa_os": "U09.60",
+      "transport_protocol": "?",
+      "browser": "Chromium 111 \"odin\" (armv7l; UA PageReader/5.2.1)",
+      "build_date": "2026-05-16",
+      "tested_by": [
+        "gh:Malifer1"
+      ],
+      "capabilities": {
+        "pairing": "untested",
+        "launcher": "working",
+        "native_home": "working",
+        "file_bridge_traversal": "untested",
+        "file_bridge_write": "open",
+        "identity_gate": "untested",
+        "euladpp_untar": "untested",
+        "devtools_forge": "untested",
+        "root": "achieved",
+        "notes": "Retail 55U77SL, internal 55U73SEVS_26, serial type 55U7SE, EU_B/RUS, MTK9618 (aarch64 kernel 5.4.302, 32-bit ARM userland). Root = basic/fetcher fetchFile (uid 314) → superwatch 83/82 → opkg postinst uid 0 (CapEff 0000003fffffffff) → key-only static ARMv7 Dropbear on :8008; boot-persistent via re_sshd serviceList autostart (verified across two cold boots). No MQTT pairing needed. Lane-3 native Home = Free My TV (75U8QTUK port) via the 65a85qevs profile: operation-ui app.js is byte-identical to 65A85QEVS / 09.60A (CHB, md5 45626039103fb60060618545dba6f0f5)."
+      },
+      "capability_detail": {
+        "launcher": "Lane-3 native Home (Free My TV 75U8QTUK port) via the 65a85qevs profile; Lanes 1/2 external/on-TV web bridge not exercised.",
+        "file_bridge_write": "basic/fetcher fetchFile wrote sw2.js and installer.ipk as uid 314 ('download finished'); direct hiutils.fileWrite was not probed.",
+        "root": "Fetcher (basic/fetcher fetchFile, uid 314) → superwatch 83/82 → opkg postinst uid 0 (CapEff 0000003fffffffff) → key-only static ARMv7 Dropbear 2022.83 on :8008. Boot persistence via re_sshd serviceList autostart (re-arms ~30s after cold boot, verified across two cold boots).",
+        "native_home": "Free My TV (75U8QTUK port) component swap into the CHB operation-ui app.js (byte-identical to 65A85QEVS / 09.60A); rendering + cold-boot survival verified."
       }
     }
   ]

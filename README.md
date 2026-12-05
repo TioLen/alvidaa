@@ -2,7 +2,7 @@
 
 ![alvidaa native launcher, live on a Hisense VIDAA TV — minimal dark-glass redesign with Nordic Fjord backdrop, studio device art, and clock, captured from the TV itself](docs/img/launcher-home.png)
 
-**[Docs site](https://carteakey.github.io/alvidaa/)** · **[Latest release (`v3.1`)](https://github.com/carteakey/alvidaa/releases/tag/v3.1)** · **[Tested models (36 builds / 31 guides)](#tested-models)** · **[Security & disclosure](SECURITY.md)** · **[Publication policy](docs/DISCLOSURE.md)**
+**[Docs site](https://carteakey.github.io/alvidaa/)** · **[Latest release (`v3.1`)](https://github.com/carteakey/alvidaa/releases/tag/v3.1)** · **[Tested models (<!-- COUNT:BUILDS -->40<!-- /COUNT:BUILDS --> builds / <!-- COUNT:GUIDES -->37<!-- /COUNT:GUIDES --> guides)](#tested-models)** · **[Security & disclosure](SECURITY.md)** · **[Publication policy](docs/DISCLOSURE.md)**
 
 Two projects in one repo — both LAN-local, own-TV-only, and designed to be undone:
 
@@ -26,35 +26,26 @@ Built with — and designed for — AI coding sessions: point your agent at [AGE
 
 ---
 
-## Three ways to run the launcher
+## Four ways to run the launcher
 
-Lanes 1 and 2 share the same canvas page, protocol, and `config.json`. Lane 3 replaces the `/Launcher` route directly inside the vendor home engine.
+Lanes 1 and 2 share the same canvas page, protocol, and `config.json`. Lane 3 replaces the `/Launcher` route directly inside the vendor home engine. Lane 4 (experimental) stops `hisenseUI` completely and runs a standalone C++/GLES3 UI on DirectFB.
 
 | Lane | Where it runs | Root | Notes |
 | --- | --- | --- | --- |
 | **1. External bridge** | Python/Go bridge on a Pi, NAS, or PC + watcher bounce | No | **Default for most owners** — safe, reversible, no root needed |
 | **2. On-TV bridge** | `alvidaa-bridge` on TV loopback (`127.0.0.1`), kept alive at boot | Yes | Self-contained on the TV — no external box to keep awake |
-| **3. Native Home** | Vue/DOM component inside the vendor `operation-ui` engine | Yes | **Zero browser bounce, zero stock flash** — `native-alvidaa` (shown above) and `Free My TV` variants on one scaffold |
+| **3. Native Home** | Vue/DOM component inside the vendor `operation-ui` engine | Yes | **Default for rooted TVs** — zero browser bounce, zero stock flash, preserves stock Settings (`native-alvidaa` & `Free My TV`) |
+| **4. DirectFB C++** | Standalone C++/GLES3 UI + C++ supervisor (`backends/directfb-launcher/`) | Yes | **Experimental (55A7KAU / MTK9602)** — stops `hisenseUI` completely, ~17 ms Mali GLES3 frames, offline software-TV emulator |
 
 ```text
-LANE 1 — bridge elsewhere (no root)
-┌─────────────┐   WebSocket    ┌──────────────────┐   MQTT/TLS 36669   ┌─────────┐
-│ TV browser  │ ◄────────────► │ Bridge on a      │ ◄────────────────► │ VIDAA   │
-│ canvas page │  JSON pushes   │ Pi / NAS / PC    │  RemoteNow control │ TV      │
-└─────────────┘                └──────────────────┘                    └─────────┘
-
-LANE 2 — bridge on the TV (root)
-┌─────────────┐   loopback     ┌──────────────────┐   MQTT/TLS 36669   ┌─────────┐
-│ TV browser  │ ◄────────────► │ alvidaa-bridge   │ ◄────────────────► │ VIDAA   │
-│ canvas page │  127.0.0.1     │ on the TV        │  RemoteNow control │ TV      │
-└─────────────┘                └──────────────────┘                    └─────────┘
-
-LANE 3 — native (root)
-vendor home engine ─► route[0].component for /Launcher replaced ─► native-alvidaa / Free My TV
-                      (no browser, no bounce, stock Settings preserved)
+LANE 1 (no root)  TV browser ─► Pi / NAS / PC bridge ──► MQTT/TLS 36669 ─► TV
+LANE 2 (root)     TV browser ─► on-TV bridge (127.0.0.1) ─► MQTT 36669 ─► TV
+LANE 3 (root)     vendor home engine ─► /Launcher route ─► native-alvidaa / Free My TV
+LANE 4 (root*)    alvidaa-supervisor ─► stops hisenseUI ─► C++ GLES3 DirectFB UI
+                                                           (*experimental, 55A7KAU)
 ```
 
-Details: [docs/launcher/LANES.md](docs/launcher/LANES.md), [launcher/README.md](launcher/README.md), and [tools/launcher-host/IMPLEMENTATIONS.md](tools/launcher-host/IMPLEMENTATIONS.md).
+Details: [docs/launcher/LANES.md](docs/launcher/LANES.md), [launcher/README.md](launcher/README.md), [tools/launcher-host/IMPLEMENTATIONS.md](tools/launcher-host/IMPLEMENTATIONS.md), and [docs/launcher/DIRECTFB-NATIVE-LAUNCHER.md](docs/launcher/DIRECTFB-NATIVE-LAUNCHER.md).
 
 ---
 
@@ -110,7 +101,8 @@ Newer `09.09` / `09.60` / `09.62` builds use different paths (such as `basic/fet
 | --- | --- |
 | `launcher/`, `server/`, `bridge/` | No-root web launcher, Python MQTT server, and Go loopback bridge |
 | `tools/launcher-host/` | Lane 3 native Home scaffold (`native-alvidaa`, `Free My TV`, rollback & verification) |
-| `docs/models/<Model>/<FW>/` | **31 model- and firmware-specific guides**, evidence, and modding notes |
+| `backends/directfb-launcher/` | Lane 4 (experimental) standalone C++/GLES3 DirectFB launcher, C++ supervisor, and offline software-TV emulator |
+| `docs/models/<Model>/<FW>/` | **<!-- COUNT:GUIDES -->37<!-- /COUNT:GUIDES --> model- and firmware-specific guides**, evidence, and modding notes |
 | `docs/research/` | `inventory.json`, `exploits.json`, [TESTED-MODELS.md](docs/research/TESTED-MODELS.md), [EXPLOITS.md](docs/research/EXPLOITS.md), and the patched-firmware playbook |
 | `docs/launcher/` | Deployment guides, lane architecture ([LANES.md](docs/launcher/LANES.md)), and Android launcher comparisons |
 | `docs/project/` | [STORY.md](docs/project/STORY.md) and the AI prompt ladder ([HACK-YOUR-OWN.md](docs/project/HACK-YOUR-OWN.md)) |
@@ -145,14 +137,14 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 | 32A35HUV | V0000.09.01O.P0814 | working | achieved | [@EmoFa](https://github.com/EmoFa) |
 | 50A7HAU | V0000.06.12X.N1212 | untested | untested | [@gonzule](https://github.com/gonzule) |
 | 55E75LEVS | V0000.09.61B.Q0704 | working | achieved | [@mustafaGlobal](https://github.com/mustafaGlobal) |
-| 55U61KEVS; 75E86GAVS | V0000.09.62C.Q0924 | working | achieved | [@miramaki](https://github.com/miramaki), [@jaypaulb](https://github.com/jaypaulb), [@JustSchwendi](https://github.com/JustSchwendi) |
+| 55U61KEVS; 75E86GAVS | V0000.09.62C.Q0924 | working | achieved | [@miramaki](https://github.com/miramaki), [@jaypaulb](https://github.com/jaypaulb), [@JustSchwendi](https://github.com/JustSchwendi), [@phaltmea](https://github.com/phaltmea) |
 | 43A6K | V0000.09.09C.P0930 | working | achieved | [@Hlushok](https://github.com/Hlushok) |
 | 65C350LE | V0000.09.09H.P0930 | untested | untested | [@VaheSaroyan](https://github.com/VaheSaroyan) |
 | 50U7DSE | V0000.09.62N.Q0923 | working | achieved | [@roelven](https://github.com/roelven) |
 | VS1165UD1_0400 | V0000.06.10S.N1222 | untested | untested | [@PureBreadBagel](https://github.com/PureBreadBagel) |
 | 65A85QEVS | V0000.09.60A.Q0602 | working | achieved | [@LastThylacine](https://github.com/LastThylacine) |
 | 55U67LEVS | V0000.09.60A.Q0707 (55U67LEVS) | untested | achieved | [unit owner](https://github.com/carteakey/alvidaa) |
-| 75U7KQ; 65E86GEVS | V0000.09.09O.P0930 | working | achieved | [@noctonca](https://github.com/noctonca), [@aleskxyz](https://github.com/aleskxyz) |
+| 75U7KQ; 65E86GEVS; 65A67GEVS | V0000.09.09O.P0930 | working | achieved | [@noctonca](https://github.com/noctonca), [@aleskxyz](https://github.com/aleskxyz), [@FloGerber](https://github.com/FloGerber) |
 | 65A70LAVT | V0000.09.60A.Q0707 (65A70LAVT) | untested | achieved | [u/sl3yr84](https://reddit.com/user/sl3yr84) |
 | 55U65QEVS | V0000.09.60A.Q0602 (55U65QEVS) | working | achieved | [@gwerneckp](https://github.com/gwerneckp) |
 | 65U7NQTUK | 09.61B.Q0704 | blocked | untested | [@ponciusz](https://github.com/ponciusz) |
@@ -163,6 +155,8 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 | 65UR9S | V0000.09.60V.Q0618 | untested | achieved | unit owner |
 | 43E7HQ | V0000.09.09G.P0930 | untested | achieved | [@AlexBsrd](https://github.com/AlexBsrd) |
 | 85U75LEVS | V0000.09.61B.Q0704 (EU_B) | untested | achieved | [@vitokornelio](https://github.com/vitokornelio) |
+| 55U61KEVS | V0000.07.50T.N1222 | untested | achieved | [@davidfeldner](https://github.com/davidfeldner) |
+| 55U77SL | V0000.09.60B.Q0516 | working | achieved | [@Malifer1](https://github.com/Malifer1) |
 <!-- INVENTORY:END -->
 
 **Report yours by PR, not issue** — run `python3 scripts/report.py` (or add a row to [inventory.json](docs/research/inventory.json) and run `scripts/gen-inventory.py`). Model report PRs are **docs + JSON only** (`./scripts/check.sh` enforces this).
@@ -178,7 +172,7 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 <a href="https://github.com/ryjr2ddznn-lab" title="ryjr2ddznn-lab — 43E7DS / 43Q60SEVS, MTK9603"><img src="https://github.com/ryjr2ddznn-lab.png?size=96" width="48" height="48" alt="ryjr2ddznn-lab"></a>
 <a href="https://github.com/MewX" title="MewX — 65U8HAU / V0000.06.29X.P0813, MTK9900 (VIDAA U6)"><img src="https://github.com/MewX.png?size=96" width="48" height="48" alt="MewX"></a>
 <a href="https://github.com/damiennnnn" title="damiennnnn — 55E7QTUK / V0000.09.09D.P1001, MTK9603"><img src="https://github.com/damiennnnn.png?size=96" width="48" height="48" alt="damiennnnn"></a>
-<a href="https://github.com/JacksonDCollins" title="JacksonDCollins — lane-3 scaffold and Free My TV native Home (55A7KAU)"><img src="https://github.com/JacksonDCollins.png?size=96" width="48" height="48" alt="JacksonDCollins"></a>
+<a href="https://github.com/JacksonDCollins" title="JacksonDCollins — Lane 3 scaffold, Free My TV native Home, and Lane 4 DirectFB C++ launcher (55A7KAU)"><img src="https://github.com/JacksonDCollins.png?size=96" width="48" height="48" alt="JacksonDCollins"></a>
 <a href="https://github.com/Kingpandacc" title="Kingpandacc — 75U8QTUK native DOM Home"><img src="https://github.com/Kingpandacc.png?size=96" width="48" height="48" alt="Kingpandacc"></a>
 <a href="https://github.com/EmoFa" title="EmoFa — 32A35HUV / V0000.09.01O.P0814"><img src="https://github.com/EmoFa.png?size=96" width="48" height="48" alt="EmoFa"></a>
 <a href="https://github.com/antmagl" title="antmagl — 43A5LE / V0000.09.60A.Q0707"><img src="https://github.com/antmagl.png?size=96" width="48" height="48" alt="antmagl"></a>
@@ -194,6 +188,24 @@ Compact scan — model / firmware / launcher / root / reporter. The full table w
 <a href="https://github.com/jasimancas" title="jasimancas — 65U70QEVS aarch64 MT9655"><img src="https://github.com/jasimancas.png?size=96" width="48" height="48" alt="jasimancas"></a>
 <a href="https://github.com/vsinh14" title="vsinh14 — 85U7SE / V0000.09.62M.Q0921"><img src="https://github.com/vsinh14.png?size=96" width="48" height="48" alt="vsinh14"></a>
 <a href="https://github.com/vrunk11" title="vrunk11 — 65UR9S / V0000.09.60V.Q0618"><img src="https://github.com/vrunk11.png?size=96" width="48" height="48" alt="vrunk11"></a>
+<a href="https://github.com/mustafaGlobal" title="mustafaGlobal — 55E75LEVS / V0000.09.61B.Q0704"><img src="https://github.com/mustafaGlobal.png?size=96" width="48" height="48" alt="mustafaGlobal"></a>
+<a href="https://github.com/Hlushok" title="Hlushok — 43A6K / V0000.09.09C.P0930"><img src="https://github.com/Hlushok.png?size=96" width="48" height="48" alt="Hlushok"></a>
+<a href="https://github.com/VaheSaroyan" title="VaheSaroyan — 65C350LE / V0000.09.09H.P0930"><img src="https://github.com/VaheSaroyan.png?size=96" width="48" height="48" alt="VaheSaroyan"></a>
+<a href="https://github.com/PureBreadBagel" title="PureBreadBagel — VS1165UD1_0400 / V0000.06.10S.N1222"><img src="https://github.com/PureBreadBagel.png?size=96" width="48" height="48" alt="PureBreadBagel"></a>
+<a href="https://github.com/noctonca" title="noctonca — 65E86GEVS / V0000.09.09O.P0930"><img src="https://github.com/noctonca.png?size=96" width="48" height="48" alt="noctonca"></a>
+<a href="https://github.com/gwerneckp" title="gwerneckp — 55U65QEVS / V0000.09.60A.Q0602 & HamService ACR analysis"><img src="https://github.com/gwerneckp.png?size=96" width="48" height="48" alt="gwerneckp"></a>
+<a href="https://github.com/guyiyu" title="guyiyu — native-alvidaa input hiding and dock reordering"><img src="https://github.com/guyiyu.png?size=96" width="48" height="48" alt="guyiyu"></a>
+<a href="https://github.com/MaxonT" title="MaxonT — native-alvidaa saved favorites first-frame hold"><img src="https://github.com/MaxonT.png?size=96" width="48" height="48" alt="MaxonT"></a>
+<a href="https://github.com/JustSchwendi" title="JustSchwendi — V0000.09.62C.Q0924 report"><img src="https://github.com/JustSchwendi.png?size=96" width="48" height="48" alt="JustSchwendi"></a>
+<a href="https://github.com/sinimiini" title="sinimiini — 43A5FE local-launcher checks"><img src="https://github.com/sinimiini.png?size=96" width="48" height="48" alt="sinimiini"></a>
+<a href="https://github.com/ponciusz" title="ponciusz — 65U7NQTUK / 09.61B.Q0704"><img src="https://github.com/ponciusz.png?size=96" width="48" height="48" alt="ponciusz"></a>
+<a href="https://github.com/AlexBsrd" title="AlexBsrd — 43E7HQ / V0000.09.09G.P0930 & switch-home script"><img src="https://github.com/AlexBsrd.png?size=96" width="48" height="48" alt="AlexBsrd"></a>
+<a href="https://github.com/vitokornelio" title="vitokornelio — 85U75LEVS / V0000.09.61B.Q0704"><img src="https://github.com/vitokornelio.png?size=96" width="48" height="48" alt="vitokornelio"></a>
+<a href="https://github.com/FloGerber" title="FloGerber — 65A67GEVS / V0000.09.09O.P0930 report & model profile"><img src="https://github.com/FloGerber.png?size=96" width="48" height="48" alt="FloGerber"></a>
+<a href="https://github.com/davidfeldner" title="davidfeldner — 55U61KEVS / V0000.07.50T.N1222"><img src="https://github.com/davidfeldner.png?size=96" width="48" height="48" alt="davidfeldner"></a>
+<a href="https://github.com/phaltmea" title="phaltmea — 65U6KE / V0000.09.62C.Q0924"><img src="https://github.com/phaltmea.png?size=96" width="48" height="48" alt="phaltmea"></a>
+<a href="https://github.com/Malifer1" title="Malifer1 — 55U77SL / V0000.09.60B.Q0516"><img src="https://github.com/Malifer1.png?size=96" width="48" height="48" alt="Malifer1"></a>
+<a href="https://github.com/lobobg8-hub" title="lobobg8-hub — 50C350LS / V0000.09.09M.P1124"><img src="https://github.com/lobobg8-hub.png?size=96" width="48" height="48" alt="lobobg8-hub"></a>
 </p>
 
 See the full live list on [GitHub Contributors](https://github.com/carteakey/alvidaa/graphs/contributors). Native Home architecture is thanks to **JacksonDCollins** and **Kingpandacc**; community reports from [u/pavanjadhaw](https://reddit.com/user/pavanjadhaw), [u/possibly_matt](https://reddit.com/user/possibly_matt), [u/LulzTigre](https://reddit.com/user/LulzTigre), [u/sl3yr84](https://reddit.com/user/sl3yr84), u/Affectionate-End-601, u/Wing-Tsit-Chong, u/____dls, u/uzueta, and anonymous contributor [@gitgost-sa2](https://github.com/gitgost-sa2).
@@ -205,4 +217,4 @@ See the full live list on [GitHub Contributors](https://github.com/carteakey/alv
 - **Prior art:** Inspired by [dumbtv](https://github.com/humblemuzzu/dumbtv) and [CleanMyTV](https://github.com/wingedpanther/cleanmytv) on Android/Fire TV ([comparison](docs/launcher/EXISTING-LAUNCHERS.md)). Built on the shoulders of [Bananamafia's hisensehax](https://bananamafia.dev/post/hisensehax/), [d3nd3/Hisense-mqtt-keyfiles](https://github.com/d3nd3/Hisense-mqtt-keyfiles), [Krazy998/mqtt-hisensetv](https://github.com/Krazy998/mqtt-hisensetv), [stevene1919/hisense_vidaa](https://github.com/stevene1919/hisense_vidaa), and [Zfinix/vidaa-launcher](https://github.com/Zfinix/vidaa-launcher) (mechanism reference only — independent implementation).
 - **How this was produced:** Built in AI coding sessions (primarily **DeepSeek 4.1 Flash** and **GLM 5.3 Flash**, plus other models along the way).
 - **Safety:** No read-only system partitions are written; verified boot stays locked and green. Changes are designed to be reversible, and `server/keys/` is gitignored — never commit device credentials or tokens.
-- **Disclosure:** Findings were reported to Hisense/VIDAA Product Security on 2026-10-29 and logged as **`VIDAA-PSIRT-2026-005`**. See [SECURITY.md](SECURITY.md) for their response, the OTA tradeoff, and why we both reported the browser-reachable vulnerability and kept this repo public for enthusiasts; see [docs/DISCLOSURE.md](docs/DISCLOSURE.md) for contributor publication boundaries.
+- **Disclosure:** See [SECURITY.md](SECURITY.md) for security notes and the OTA tradeoff; see [docs/DISCLOSURE.md](docs/DISCLOSURE.md) for contributor publication boundaries.
