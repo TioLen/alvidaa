@@ -23,6 +23,10 @@ reinstalled.
 - Since `/var/local` is `noexec`, the current `rc.local` flow cannot execute a
   script directly from there, even after `chmod +x`. Proving that this
   directory is writable does not prove that Lane 2 is installed.
+  **Follow-up (2026-11-30):** direct execution remains blocked, but executing
+  through a symlink in `/var/local` whose target is on executable `/APPS` was
+  tested successfully. The resulting root SSH boot hook is documented in
+  [finding 08](./08-boot-persistent-root-ssh.md).
 - Browser `fileWrite` is still rejected by `appconfig` (observed during
   installer v13). FaaS writes do not remove this gate: they run in another
   process without root privileges.
@@ -89,8 +93,9 @@ installed static ARMv7 Dropbear under `/APPS`. A real SSH login confirmed
   returned `Uid: 0 0 0 0` and `shell_uid=0`.
 - The client's private key stayed on the notebook. The IPK contained only the
   public key; the host's private key was generated locally on the TV.
-- The daemon has no boot startup. Persistence across a TV reboot has not been
-  implemented or tested.
+- At the time of these 2026-11-29 measurements, the daemon had no boot startup.
+  Persistence was added and verified once on 2026-11-30; see
+  [finding 08](./08-boot-persistent-root-ssh.md).
 
 ## Publication scope
 

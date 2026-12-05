@@ -18,8 +18,10 @@ claim.
 > **Update 2026-11-29 — Lane 2:** After reset and reinstalling Lane 1,
 > Superwatch command 82 installed a standard IPK whose `postinst` started
 > key-only ARMv7 Dropbear on port 2222. A real SSH session returned
-> `Uid: 0 0 0 0`. The daemon is not re-armed after reboot. See
-> [06-lane2-root-ssh.md](./06-lane2-root-ssh.md).
+> `Uid: 0 0 0 0`. On 2026-11-30, a root-owned `rc.local` hook re-armed SSH
+> after one cold boot; the returned session again confirmed UID 0. See
+> [06-lane2-root-ssh.md](./06-lane2-root-ssh.md) and
+> [08-boot-persistent-root-ssh.md](./08-boot-persistent-root-ssh.md).
 
 > **Update 2026-11-30 — Lane 3:** With the original Hisense Home open and the
 > custom Home closed, we completed a stock-only `SystemUI` restart test, then
@@ -33,14 +35,16 @@ claim.
 > hardware-verified on this exact firmware during the current boot. The owner
 > tested rollback to the stock bundle and immediate reinstallation of Alvidaa;
 > both passed installer checks. The candidate is active again, with the stock
-> bundle and caches backed up. Reboot persistence remains untested. See
+> bundle and caches backed up. A later cold boot preserved the native Home;
+> the install verifier passed again. See
 > [finding 07](./07-lane3-native-home-preflight.md).
 
 > **Owner decision 2026-11-30:** Keep the Alvidaa native Home active and update
 > it periodically; do not restore the Hisense stock Home unless requested.
-> Rollback to stock and reinstallation both passed during the current boot.
-> Reboot persistence remains untested; the saved stock bundle and caches are
-> retained for recovery.
+> Rollback to stock and reinstallation both passed. One cold boot has since
+> confirmed root SSH re-arm and the native Home's bundle/engine/frame checks.
+> The saved stock bundle and caches are retained for recovery; additional
+> boots and VIDAA OTA behavior remain untested.
 
 > **Update 2026-11-26:** The web-app registry (`/APPS/websdk/Appinfo.json`) had
 > disappeared, which is why reinstalling got harder after a restart. The
@@ -135,8 +139,10 @@ The native Alvidaa Home was installed and exercised on this exact TV and
 firmware. The owner verified app launch, all tested inputs/sources, system
 Settings, return to Alvidaa with BACK, and BACK focus returning from the apps
 row to TV Channels. The rollback and immediate reinstall were both tested
-successfully during this boot. Reboot persistence is not verified; root SSH is
-available only during the current boot.
+successfully during this boot. On 2026-11-30, one cold boot verified root SSH
+re-arm and the native Home bundle, engine and frame again. More boot cycles and
+VIDAA OTA behavior remain untested; see
+[finding 08](./08-boot-persistent-root-ssh.md).
 
 A read-only lane-3 preflight on 2026-11-29 found that the active operation-ui
 channel is CHB and its stock launcher bundle has the same SHA-256 as the
@@ -191,14 +197,15 @@ untested.
 
 1. Keep the working external Home path on the notebook; defer the 24/7 host
    migration until a destination is chosen.
-2. Root SSH boot re-arm is not implemented or tested. Keep the current-boot
-   daemon behavior until a separate reversible design is ready.
+2. Root SSH boot re-arm is implemented and verified once. Test repeatability
+   and behavior across VIDAA OTA before relying on it indefinitely; see
+   [finding 08](./08-boot-persistent-root-ssh.md).
 3. Build date is the remaining unknown inventory field.
 4. The 2026-11-25 registry disappearance still has no explanation; two surviving
    boots make an ordinary boot-time cleanup less likely.
-5. Keep the native Home active and update it periodically as requested. Test
-   reboot persistence only after planning how to restore the temporary root SSH
-   lane; see [finding 07](./07-lane3-native-home-preflight.md).
+5. Keep the native Home active and update it periodically as requested. Its
+   bundle and rendered frame passed verification after one cold boot; see
+   [finding 07](./07-lane3-native-home-preflight.md).
 6. Use the project [TODO](../../../../../TODO.md) as the canonical list for
    broader engineering work rather than duplicating it here.
 

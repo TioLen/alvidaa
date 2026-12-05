@@ -15,7 +15,10 @@ On this run, the root shell returned `Uid: 0 0 0 0` from
 `/proc/self/status`. The firewall status limited new TCP 2222 connections to
 the notebook at `192.168.15.99`.
 
-The daemon has no boot hook: root SSH is available for the current boot only.
+At initial installation, the daemon had no boot hook and root SSH was
+available for the current boot only. A persistent re-arm hook was added and
+verified after a cold boot on 2026-11-30; see
+[finding 08](./08-boot-persistent-root-ssh.md).
 The private client key remains on the notebook at
 `server/keys/tv_root_ed25519`; the package contains its matching public key.
 
@@ -71,7 +74,8 @@ was accepted by the owner; its cause was not independently established.
 ## Reproduction scope and teardown
 
 This finding records the observed package-install boundary and the successful
-root SSH result. Build and installer artifacts are not included in this model
-report. The daemon is temporary for the current boot; it has no startup hook,
-and a TV reboot ends the session. The root SSH confirmation and system
-fingerprint are recorded above and in [finding 01](./01-firmware-fingerprint.md).
+root SSH result as of 2026-11-29. Build and installer artifacts are not
+included in this model report. Current boot-persistence status and rollback
+steps are in [finding 08](./08-boot-persistent-root-ssh.md). The root SSH
+confirmation and system fingerprint are recorded above and in
+[finding 01](./01-firmware-fingerprint.md).

@@ -1,9 +1,10 @@
 # 55A6NV (55A60QUV) / V0000.09.60L.Q0623 — launcher lane verified (MTK9603, BRA/AM)
 
-**Status:** External Alvidaa Home and key-only root SSH verified on the exact
-firmware (2026-11-29). Pairing, MQTT control, the Home tile, the Home-button
-watcher bounce and the web Doom tile are also verified. The SSH daemon is
-currently running on port 2222; it has no boot re-arm hook.
+**Status:** External Alvidaa Home and key-only root SSH are verified on the
+exact firmware. On 2026-11-30, the root SSH service returned after a cold boot
+through a reversible `rc.local` hook; the native Home also passed its
+post-reboot bundle, engine and frame checks. Pairing, MQTT control, the Home
+tile, the Home-button watcher bounce and the web Doom tile are verified too.
 
 > **Applies to `55A6NV` (platform model `55A60QUV`) on `MTK9603`, VIDAA `U09.60`,
 > firmware `V0000.09.60L.Q0623`.** The same build string was reported as
@@ -52,6 +53,7 @@ currently running on port 2222; it has no boot re-arm hook.
 | Home tile in MQTT applist | verified | 45 → 46 apps after a full power cycle; `Home`, icon `/icon/vidaa-home`; survives a second cycle (2026-11-29) |
 | Home watcher redirect | verified | `launched: 'Home'`, `url: http://<server>:8765/`; first Home press after boot, no manual app launch (2026-11-29) |
 | Doom web tile | verified | `doom-web-ready` in `server/probe-report.json`; native framebuffer path remains blocked |
+| Key-only root SSH across cold boot | verified once | `rc.local` runs a root-owned script via `/var/local/otaTest.sh` symlink to executable `/APPS`; TCP 2222 remains limited to notebook `192.168.15.99` (2026-11-30) |
 | SSDP `transport_protocol` | verified | `transport_protocol=3290`, `region=13` (2026-11-26) |
 | Build date | unknown | not independently verified |
 
@@ -62,13 +64,15 @@ currently running on port 2222; it has no boot re-arm hook.
 | fingerprint and firmware constants | root/exploitation payloads |
 | the launcher chain properties | SSH keys, certificates, tokens |
 | pairing verification | the exact Lane 1 command sequence |
-| launcher lane measurements and a root SSH reproduction runbook | native Home implementation and boot-persistent SSH |
+| launcher measurements and root SSH findings/runbooks | root payloads and private SSH material |
 | launcher and SSH teardown paths | file bridge probing |
 
 The launcher Lane 1 is verified end-to-end. The Lane 2 root route is now also
 verified: FaaS stages the IPK as uid 314, Superwatch command 82 runs its
 `postinst` as root, and key-only Dropbear accepts the notebook key on port
-2222. See the [Lane 2 findings and agent runbook](findings/06-lane2-root-ssh.md).
+2222. Boot re-arming is verified once on this exact firmware; see the
+[Lane 2 findings](findings/06-lane2-root-ssh.md) and
+[boot-persistence test](findings/08-boot-persistent-root-ssh.md).
 Direct browser `fileWrite` remains gated; this is independent of the working
 package route.
 
@@ -82,10 +86,11 @@ To undo the external launcher:
 3. Optionally: remove the host's keys from `server/keys/` if they were
    generated for this TV.
 
-The temporary SSH daemon and its files are under `/APPS/.alvidaa-lane2ssh`;
-no system partition or boot hook was changed. It listens on port 2222 with
-public-key authentication only, and the installed firewall rule permits the
-notebook at `192.168.15.99`. The daemon is not re-armed after a TV reboot.
+SSH files and host keys are under `/APPS/.alvidaa-lane2ssh`; no system
+partition was changed. The hook is `/var/local/otaTest.sh`, a symlink to the
+root-owned service script on executable `/APPS`. It listens on port 2222 with
+public-key authentication only, and the firewall permits the notebook at
+`192.168.15.99`. Rollback steps are in finding 08.
 
 ## Open items
 
@@ -94,19 +99,21 @@ notebook at `192.168.15.99`. The daemon is not re-armed after a TV reboot.
 - Direct page `fileWrite` / "INSTALL AS APP" remains gated at 503; only the FaaS
   lane is verified.
 - File bridge traversal: `HiUtils_createRequest` / `fileRead` beyond the mode base.
-- Root access persistence across a TV reboot is not implemented or tested. See
-  the [Lane 2 runbook](findings/06-lane2-root-ssh.md) before changing that.
+- Root SSH returned after one cold boot. Further boot cycles, VIDAA OTA
+  behavior, and access after the notebook's IP changes are untested; access is
+  intentionally restricted to `192.168.15.99`.
 - Native Home (lane 3): a hardware-verified variant is temporarily installed. It
   passed bundle/engine/frame checks and rendered the live Apps overlay with 46
   apps. The owner confirmed apps open normally, all tested inputs/sources
   switch, and system Settings opens separately from Alvidaa as on the stock
   Home; BACK returns from system Settings to Alvidaa. BACK from the apps row
   moves focus to TV Channels as expected. It is hardware-verified on this exact
-  firmware during the current boot. Rollback to the stock bundle and
-  reinstallation of Alvidaa both passed installer checks. The native Home is
-  active again; reboot persistence remains untested. The original launcher and
-  JS caches are backed up on the TV; root SSH is temporary for this boot. The
-  owner chose to keep Alvidaa active and update it periodically. See
+  firmware. Rollback to the stock bundle and reinstallation of Alvidaa both
+  passed installer checks. After the 2026-11-30 cold boot, its bundle, engine
+  and rendered frame passed the verifier again. The original launcher and
+  JS caches are backed up on the TV; root SSH is re-armed by the verified
+  boot hook in finding 08. The owner chose to keep Alvidaa active and update it
+  periodically. See
   [finding 07](findings/07-lane3-native-home-preflight.md).
 - The 2026-11-25 registry disappearance was not explained. The recreated registry
   survived two cold boots (2026-11-26 and 2026-11-29), which makes an ordinary

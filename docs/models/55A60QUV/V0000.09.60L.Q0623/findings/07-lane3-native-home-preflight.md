@@ -128,11 +128,10 @@ separate context.
 - Pressing BACK from VIDAA system Settings returned to Alvidaa successfully.
 
 The native Home's app launch, all tested input/source switches, system
-Settings entry, return from system Settings, and BACK focus transition have now
-been owner-verified on this exact model and firmware during the current boot.
-The pairing is recorded as hardware-verified for this firmware. The rollback
-procedure was also exercised successfully in this boot; persistence across a TV
-reboot remains untested, and root SSH itself is temporary.
+Settings entry, return from system Settings, and BACK focus transition have
+been owner-verified on this exact model and firmware. A later cold boot passed
+the bundle, engine and frame checks again. Root SSH re-arm also passed that
+boot once; see [finding 08](./08-boot-persistent-root-ssh.md).
 
 The three service captures are kept locally under the git-ignored `firmware/`
 directory; vendor bundle contents are not committed. Their SHA-256 fingerprints
@@ -155,10 +154,10 @@ MTK9618 and MTK9603.
 
 The `55A60QUV` model profile and pairing are registered in
 `tools/launcher-host/models.json` / `variants.json` and are hardware-verified
-for the behaviors exercised during this current boot. Reboot persistence is
-still untested. The rollback procedure passed during this boot. The root SSH
-daemon is temporary for the current TV boot, so access is not expected to
-survive a reboot.
+for the behaviors exercised. One later cold boot passed the native Home checks
+and root SSH re-arm; further cycles remain untested. The rollback procedure
+also passed during the initial test boot. See
+[finding 08](./08-boot-persistent-root-ssh.md).
 
 ## Verification status and remaining evidence
 
@@ -214,6 +213,34 @@ restart moved `SystemUI` from PID `14392` to `14843`; bundle, engine and
 content-bearing frame checks passed again. A final read-only check confirmed
 the candidate is active, stock bundle and original caches remain backed up,
 and root SSH is still running. Thus the rollback path is **tested and passed
-for this boot**, and the Alvidaa Home is active again. Reboot persistence is
-still untested. The expected missing-watcher warning remained because there is
-no TV-side bridge config and `--no-watcher` was used.
+for this boot**, and the Alvidaa Home is active again. At that point reboot
+persistence had not yet been tested; it was later verified once as recorded in
+[finding 08](./08-boot-persistent-root-ssh.md). The expected missing-watcher
+warning remained because there is no TV-side bridge config and `--no-watcher`
+was used.
+
+### Candidate refresh check (2026-11-30)
+
+The model-specific install flow was rebuilt in dry-run mode from the captured
+stock launcher. The resulting candidate MD5 was
+`f4f7e526d1ecbae14deb26e97352abb8`, matching both the staged candidate and the
+active CHB `app.js` on the TV byte-for-byte. The read-only
+`verify-install.cjs` gate passed the bundle, live `SystemUI` process (PID
+`14843`) and content-bearing 1920x1080 frame checks. It reported the existing
+watcher warning because `/var/local/alvidaa/config.json` is absent. No new
+install or restart was needed because the generated candidate was already
+active.
+
+The first generic `native-install.cjs status` call exposed a missing `status`
+mode in this model's switch script; it returned `FAIL unknown mode: status`.
+This was a code omission, not a missing package or shell incompatibility. The
+TV has GNU Bash 3.2.57, with `/bin/sh` pointing to Bash, and all commands used
+by the mode (`md5sum`, `sed`, `cat`, `pidof`, `grep`) are present. The switch
+script now handles `status` before its mutating path. The prior copy was kept
+on the TV as `switch-home.sh.pre-status-fix`; after updating the script, the
+generic status command reported the active bundle, stock hash, engine PID
+`14843`, and unknown phase/watcher. A before/after comparison confirmed it no
+longer changes `switch.done`. The earlier failed invocation did overwrite that
+marker with its failure. After confirming the candidate and `SystemUI` PID were
+still active, the marker was restored to the previously verified
+`OK mode=install new=14843`; subsequent status checks leave it untouched.
