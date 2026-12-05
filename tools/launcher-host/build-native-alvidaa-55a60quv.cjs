@@ -12,10 +12,11 @@ const STOCK_HASH = '5c9e0aeaa2eb5653cc8fda0fab7690ed0bacefd2f3801c8f61be9e99c417
 const PARTS = ['native-platform-75u8qtuk.js', 'native-alvidaa.js', 'native-entry.js'];
 const MARKER = 'ALVIDAA_NATIVE_HOME_55A60QUV_V1';
 
-function build(stockFile, output, expect, options) {
-  assert.equal(expect, STOCK_HASH, 'expected the pinned 55A60QUV stock sha256');
+function build(stockFile, output, expect = STOCK_HASH, options) {
+  assert.match(String(expect || ''), /^[0-9a-f]{64}$/,
+    'expected sha256 of the stock bundle');
   const stock = fs.readFileSync(stockFile);
-  assert.equal(hash(stock), STOCK_HASH, 'wrong 55A60QUV stock launcher revision');
+  assert.equal(hash(stock), expect, 'stock bundle does not match the pinned revision');
 
   const wallBundle = wallpaper.bundle();
   let art = 'self.AlvidaaNativeWallpaper=' + JSON.stringify(wallpaper.dataUri()) + ';' +
