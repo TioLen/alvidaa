@@ -102,19 +102,17 @@ public-key authentication only, and the firewall permits the notebook at
 - Root SSH returned after one cold boot. Further boot cycles, VIDAA OTA
   behavior, and access after the notebook's IP changes are untested; access is
   intentionally restricted to `192.168.15.99`.
-- Native Home (lane 3): a hardware-verified variant is temporarily installed. It
-  passed bundle/engine/frame checks and rendered the live Apps overlay with 46
-  apps. The owner confirmed apps open normally, all tested inputs/sources
-  switch, and system Settings opens separately from Alvidaa as on the stock
-  Home; BACK returns from system Settings to Alvidaa. BACK from the apps row
-  moves focus to TV Channels as expected. It is hardware-verified on this exact
-  firmware. Rollback to the stock bundle and reinstallation of Alvidaa both
-  passed installer checks. After the 2026-11-30 cold boot, its bundle, engine
-  and rendered frame passed the verifier again. The original launcher and
-  JS caches are backed up on the TV; root SSH is re-armed by the verified
-  boot hook in finding 08. The owner chose to keep Alvidaa active and update it
-  periodically. See
-  [finding 07](findings/07-lane3-native-home-preflight.md).
+- Native Home (lane 3): the Alvidaa native Home is active and owner-confirmed
+  independent of the external server. It passed bundle/engine/frame checks and
+  rendered the live Apps overlay with 46 apps. The owner confirmed apps open
+  normally, tested inputs/sources switch, and system Settings opens separately
+  from Alvidaa as on the stock Home; BACK returns from system Settings to
+  Alvidaa. BACK from the apps row moves focus to TV Channels as expected.
+  Rollback to the stock bundle and reinstallation both passed installer checks;
+  one cold boot preserved the candidate and its rendered frame. The original
+  launcher and JS caches are backed up on the TV; root SSH is re-armed by the
+  verified boot hook in finding 08. Further cold-boot and OTA behavior remain
+  untested. See [finding 07](findings/07-lane3-native-home-preflight.md).
 - The 2026-11-25 registry disappearance was not explained. The recreated registry
   survived two cold boots (2026-11-26 and 2026-11-29), which makes an ordinary
   boot-time cleanup less likely, not more.
