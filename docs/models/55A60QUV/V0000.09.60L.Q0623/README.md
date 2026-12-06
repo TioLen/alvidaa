@@ -113,6 +113,16 @@ public-key authentication only, and the firewall permits the notebook at
   launcher and JS caches are backed up on the TV; root SSH is re-armed by the
   verified boot hook in finding 08. Further cold-boot and OTA behavior remain
   untested. See [finding 07](findings/07-lane3-native-home-preflight.md).
+- VIDAA Stream / Moonlight native preflight: the pinned ARM32 client compiled
+  and loaded on this exact TV. Codec discovery returned H.264, HEVC and
+  V4L2-M2M decoders plus AAC/Opus support. An OMX probe reached the vendor
+  media chain but stopped because `/mslib/libmmutils_log.so` could not resolve
+  `PT_iniparser_freedict`; native OMX presentation remains blocked, not
+  claimed as working. Browser/MSE is the remaining reversible lane. See
+  [finding 09](findings/09-moonlight-native-preflight.md).
+- VIDAA Stream tile and loopback runtime: live Sunshine pairing succeeded for
+  Desktop. 1080p120 and 4K60 MSE sessions carried HEVC/AAC frames and were stopped
+  cleanly; 1080p120 has a live TV screenshot. Native OMX remains blocked.
 - The 2026-11-25 registry disappearance was not explained. The recreated registry
   survived two cold boots (2026-11-26 and 2026-11-29), which makes an ordinary
   boot-time cleanup less likely, not more.

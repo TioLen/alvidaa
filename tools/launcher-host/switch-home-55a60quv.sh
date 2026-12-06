@@ -39,6 +39,19 @@ live_systemui() {
   printf '%s\n' "$*"
 }
 
+if [ "$MODE" = status ]; then
+  old=$(live_systemui)
+  set -- $old
+  old=$1
+  [ -n "$old" ] || fail "no live SystemUI to inspect"
+  md5=$(md5of "$APP")
+  log "READ status app.js md5=$md5 engine pid=$old"
+  printf '%s\n' "app.js md5: $md5"
+  printf '%s\n' "engine pid: $old"
+  printf '%s\n' "OK mode=status new=$old" > "$DONE"
+  exit 0
+fi
+
 /bin/rm -f "$DONE"
 log "=== switch-home mode=$MODE ==="
 
